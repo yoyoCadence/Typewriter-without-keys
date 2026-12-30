@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {readFileSync, statSync} from 'node:fs';
+import test from 'node:test';
+import {find, read, says, sounds, LINES} from '../src/page/meaning';
+import {letterIn, linkTo} from '../src/page/link';
+import {FOLLOW} from '../src/page/site';
+import {SAY, ago, first} from '../src/page/tongue';
+import {WORDS} from '../src/page/words';
+import {MOST, STANDS, hangs, writes} from '../src/shared';
+import {TRAY} from '../src/machine/type/tray';
+
+const PAGE = 'https://jianzi.example/', tray = new Set(TRAY.join('')), page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+test('a letter comes out of its address as it went in; the address does not say what it is, and no server is told', () => {
+  for (const words of ['見字如面', '想', '今天早點回家吃飯', 'LOVE', '2027', '𠮷野家', '一二三四五六七八九十百千']) for (const how of ['type', 'sea'] as const) {
+    if (!writes(words, how)) continue; const link = linkTo(`${PAGE}?lang=en#old`, {words, how}); assert.deepEqual(letterIn(link), {words, how}); assert.equal(new URL(link).search, ''); assert.ok(link.startsWith(`${PAGE}#w=`)); for (const c of words) assert.ok(!/\p{Script=Han}/u.test(c) || !decodeURIComponent(link).includes(c));
+  }
+});
+test('an address that somebody made up is no letter', () => {
+  const packed = (text: string) => Buffer.from(text).toString('base64url'); assert.deepEqual(letterIn(`${PAGE}#w=${packed('晚安')}&fbclid=1`), {words: '晚安', how: 'type'}); for (const q of ['', '#owner', '#w=', '#w=%%%', '#w=____', `#w=${packed('<img src=x>')}`, `#w=${packed('字'.repeat(13))}`, '#w=5pep6bue5Zue5a6', '#m=sea']) assert.equal(letterIn(PAGE + q), null, q);
+  assert.deepEqual(letterIn(`${PAGE}#w=${packed('今天早點回家')}&m=sea`), {words: '今天早點回家', how: 'type'}, 'too many to stand up are typed on paper');
+});
+test('only letters, characters and figures are typed, and only Chinese hangs on the wall', () => {
+  assert.equal(writes(' 早點 回家 ', 'type'), '早點回家'); assert.equal(writes('字'.repeat(MOST), 'type')!.length, MOST); for (const no of ['', '   ', '字'.repeat(MOST + 1), '你好！', '🌙', '<b>x</b>', 'a\u0000b']) assert.equal(writes(no, 'type'), null, no); assert.equal(writes('字'.repeat(STANDS + 1), 'sea'), null);
+  assert.ok(hangs('今天早點回家')); for (const no of ['Amy生日快樂', '0912345678', '零九一二三四五六七八', '']) assert.ok(!hangs(no), no);
+});
+test('both languages say everything, and everything the page asks for', () => {
+  const shape = (o: object): unknown => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'object' ? shape(v) : typeof v])); assert.deepEqual(shape(SAY.en), shape(SAY.zh)); for (const [, k] of page.matchAll(/data-say="(\w+)"/g)) assert.equal(typeof SAY.zh[k as 'wait'], 'string', k);
+  const walk = (o: object, at: string): void => {for (const [k, v] of Object.entries(o)) if (typeof v === 'object') walk(v, `${at}.${k}`); else if (typeof v === 'string' && !['.name', '.other'].includes(`${at}.${k}`)) assert.ok(!/\p{Script=Han}/u.test(v), `English ${at}.${k}: ${v}`);}; walk(SAY.en, '');
+  assert.match(SAY.en.count(1234, 5678), /1,234.*5,678/); assert.ok(!SAY.zh.count(null, 0).includes('null'));
+});
+test('it begins in the language that was asked for, then the one chosen before, then the browser\'s', () => {
+  assert.equal(first(`${PAGE}?lang=en`, 'zh', ['zh-TW']), 'en'); assert.equal(first(PAGE, 'zh', ['en']), 'zh'); assert.equal(first(PAGE, null, ['zh-TW', 'en']), 'zh'); assert.equal(first(PAGE, null, ['zh']), 'zh'); assert.equal(first(PAGE, 'x', ['fr-FR', 'zh']), 'en'); assert.equal(first(PAGE, null, []), 'en');
+  assert.equal(ago(0, 60_000, 'en'), 'Just now'); assert.match(ago(0, 3 * 3_600_000, 'en'), /3 hr/); assert.match(ago(0, 3 * 3_600_000, 'zh'), /3 小時/);
+});
+test('somebody who only knows English finds the Chinese', () => {
+  const best = (q: string) => find(q, 6, (w) => [...w].every((c) => tray.has(c))).map((g) => g.words); for (const [q, words] of [['moon', '月'], ['love', '愛'], ['Miss you', '想你'], ['home', '家'], ['thank you', '謝謝你'], ['dog', '狗'], ['rain', '雨'], ['sorry', '對不起'], ['ni hao', '你好'], ['good', '好'], ['red', '紅'], ['mother', '媽'], ['to eat', '吃']]) assert.ok(best(q).slice(0, 4).includes(words), `${q}: ${best(q)}`); assert.equal(best('love')[0], '愛'); assert.deepEqual(best('xyzzy'), []); assert.deepEqual(best(''), []);
+});
+test('what is offered can be typed, and is spelt out one sound for each character', () => {
+  for (const [words, pinyin, english] of [...LINES, ...WORDS]) {assert.equal(pinyin.split(' ').length, [...words].length, words); assert.ok(english && !/\p{Script=Han}/u.test(english)); for (const c of words) assert.ok(tray.has(c), `${c} of ${words} is not in the tray`);}
+  assert.equal(says('今天早點回家')!.english, 'Come home early today'); assert.deepEqual(read('我想喝咖啡').map((g) => g.words), ['我', '想', '喝', '咖啡']); assert.deepEqual(sounds('昨天下雨'), ['zuó', 'tiān', 'xià', 'yǔ']); assert.equal(sounds('龘A').length, 2);
+  for (const c of tray) assert.ok(read(c)[0].english, c); const opening = readFileSync(new URL('../drizzle/0001_opening.sql', import.meta.url), 'utf8'); const all = [...opening.matchAll(/\('(\p{Script=Han}+)'/gu)].map((m) => m[1]); assert.equal(all.length, 10); for (const w of all) assert.ok(says(w), `${w} has no English`);
+});
+test('the page has what a preview shows, and what the owner fills in is an address', () => {
+  for (const p of ['og:title', 'og:description', 'twitter:card']) assert.ok(page.includes(`"${p}"`), p); assert.ok(page.includes('content="/preview.jpg"')); assert.ok(statSync(new URL('../public/preview.jpg', import.meta.url)).size < 300_000); if (FOLLOW) assert.equal(new URL((FOLLOW as {url: string}).url).protocol, 'https:');
+});
