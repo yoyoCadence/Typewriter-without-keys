@@ -1,0 +1,28 @@
+{
+  "name": "typewriter-without-keys",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Typewriter Without Keys (見字): a Chinese typewriter in the browser. Type a line, send it to one person, or hang it on the wall.",
+  "type": "module",
+  "engines": {"node": ">=22.19"},
+  "scripts": {
+    "dev": "npm run build && npm run db && wrangler dev",
+    "db": "wrangler d1 migrations apply DB --local",
+    "build": "tsc --noEmit && vite build && vite build --ssr src/worker/index.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "check": "npm run build && npm test"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261225.1",
+    "@types/node": "^24.0.0",
+    "@types/three": "^0.186.0",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0",
+    "wrangler": "^4.177.0"
+  }
+}

@@ -1,0 +1,41 @@
+# For the agent that deploys or changes this site
+
+This is a finished site, not a starting point. **Deploy it as it is; do not redesign or rebuild it from a template.**
+
+## What it is
+Typewriter Without Keys (見字): a Chinese typewriter in 3D, picked from a tray of 2,160 pieces of type. A visitor types a line, sends it to one friend as a link, or hangs it on a public wall. Interface in Traditional Chinese and English; what the machine types is always Chinese.
+
+## Build
+```
+npm ci
+npm run build    # type-check, then the page and the server
+npm test
+```
+The build leaves what ChatGPT Sites (or any Cloudflare Worker host) needs:
+
+| Path | What |
+| --- | --- |
+| `dist/server/index.js` | The Worker, one ES module with `export default {fetch}`. It answers `/api/*` and passes everything else to the `ASSETS` binding |
+| `dist/client/` | Static files: the page, scripts, typeface, pictures |
+| `dist/.openai/hosting.json` | Bindings: D1 as `DB`; no R2 |
+| `dist/.openai/drizzle/` | The database migrations, a copy of `drizzle/` |
+
+If the host wants another layout, change `vite.config.ts` and nothing else. Keep `project_id` in `.openai/hosting.json` once the host has written it there.
+
+## Hosting settings
+- **D1** bound as `DB`. The migrations in `drizzle/` make the tables and hang the ten opening lines. Never edit a migration that has been applied: add a new one.
+- **Secret `OWNER_KEY`**: a long random text that the owner chooses. Set it in the host's settings, never in a file. Without it nobody can take down other people's lines.
+- **Optional `BLOCKED`**: more words that may not hang on the wall, separated by commas.
+- **Access: public**, without signing in. People arrive from links that friends send them.
+
+## After deploying, check
+1. `/api/wall` answers with ten letters. `{"why":"closed"}` means that the database is not bound or the migrations have not run.
+2. The source of `/` has `og:image` with the whole public address of the site. If it says only `/preview.jpg`, or names another host, put the whole address into `index.html` by hand.
+3. Type a line, open the link it gives in a private window, and hang one on the wall and take it off again.
+
+## Rules to keep
+- A line sent to a friend stands after the `#` of its link and is never sent to the server. Do not log it, store it or move it into the query.
+- Only what somebody hangs on the wall themselves is public. `/api/typed` takes a number, never the text.
+- The ten opening lines are marked as such (`opening = 1`, time 0) and are not counted. Do not invent visitors or counts.
+- Every text of the interface is in `src/page/tongue.ts`, in both languages.
+- `public/drawing.svg` was drawn before the model. If the model has to change, the drawing changes first.
