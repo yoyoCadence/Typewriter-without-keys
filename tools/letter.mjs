@@ -1,5 +1,5 @@
 // Makes what the server puts the pictures of typed lines together from: public/letter.bin, the picture with its empty sheet, and
-// public/letter-type.bin, every character. Only needed again when that picture is to look different.
+// public/letter-type.bin, every character. Only needed again when that picture is to look different; after tools/stamp.mjs, if the stamp is.
 //   node tools/letter.mjs <folder of @fontsource/noto-serif-tc>
 // Needs playwright-core in the folder it is run from, and Chrome, or the browser at CHROME_PATH.
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -14,10 +14,11 @@ import {TRAY} from '../src/machine/type/tray.ts';
 const [fonts] = process.argv.slice(2), {chromium} = createRequire(pathToFileURL(process.cwd() + '/').href)('playwright-core'), here = (p) => new URL(`../public/${p}`, import.meta.url);
 const W = 1200, H = 630, SHEET = {x: 676, y: 34, w: 468, h: 562}, CELL = 96, characters = [...TRAY.join(''), ...MARKS, ...'0123456789'];
 const browser = await chromium.launch({...(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {channel: 'chrome'}), args: ['--no-sandbox', '--allow-file-access-from-files']}), page = await browser.newPage({viewport: {width: W, height: H}});
-const css = readFileSync(`${fonts}/700.css`, 'utf8').replaceAll('url(./', `url(${pathToFileURL(fonts).href}/`), photo = readFileSync(here('preview.jpg')).toString('base64');
+const css = readFileSync(`${fonts}/700.css`, 'utf8').replaceAll('url(./', `url(${pathToFileURL(fonts).href}/`), photo = readFileSync(here('../media/preview-bare.jpg')).toString('base64'), stamp = readFileSync(here('../media/stamp.png')).toString('base64');
 const own = mkdtempSync(join(tmpdir(), 'letter-')), sheet = join(own, 'sheet.html'); writeFileSync(sheet, `<!doctype html><meta charset="utf-8"><style>${css} body{margin:0;width:${W}px;height:${H}px;overflow:hidden;position:relative;background:#1d1522;font-family:"Noto Serif TC"} .pic{position:absolute;inset:0 auto 0 0;width:648px;background:url(data:image/jpeg;base64,${photo}) -20px 0;-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent)}
 .name{position:absolute;left:0;right:0;bottom:0;padding:70px 0 22px 34px;background:linear-gradient(transparent,#120c16e6 60%);color:#ffd98a;font-weight:700;font-size:27px}.name b{font-size:40px;color:#f5ecd9;margin-right:14px}
-.under{position:absolute;left:${SHEET.x}px;top:${SHEET.y}px;width:${SHEET.w}px;height:${SHEET.h}px;box-shadow:0 14px 40px #000c;background:#f3e7cd}</style><div class="pic"></div><div class="name"><b>見字</b>Typewriter Without Keys</div><div class="under"></div>`); await page.goto(pathToFileURL(sheet).href); rmSync(own, {recursive: true});
+.stamp{position:absolute;left:512px;top:424px;width:140px;transform:rotate(-5deg);filter:drop-shadow(0 8px 16px #000b)}
+.under{position:absolute;left:${SHEET.x}px;top:${SHEET.y}px;width:${SHEET.w}px;height:${SHEET.h}px;box-shadow:0 14px 40px #000c;background:#f3e7cd}</style><div class="pic"></div><div class="name"><b>見字</b>Typewriter Without Keys</div><img class="stamp" src="data:image/png;base64,${stamp}"><div class="under"></div>`); await page.goto(pathToFileURL(sheet).href); rmSync(own, {recursive: true});
 await page.evaluate(() => document.fonts.load('700 40px "Noto Serif TC"', '見字Typewriter')); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300); const shot = (await page.screenshot()).toString('base64');
 
 // At most 256 colours: 0 to 15 are the paper with more and more ink, 16 is the red of its rules, the rest is the picture

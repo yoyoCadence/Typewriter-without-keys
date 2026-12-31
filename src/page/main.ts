@@ -6,7 +6,8 @@ import {MOST, STANDS, address, bare, hangs, postIn, shareIn, writes, type How, t
 import {letterIn, linkTo, type Letter} from './link';
 import {post} from './posts';
 import {offered, wishing} from './season';
-import {CODE, FOLLOW} from './site';
+import {CODE, FOLLOW, MAKER} from './site';
+import * as stamp from './stamp';
 import {SAY, ago, first, type Tongue} from './tongue';
 import * as server from './wall';
 import {onThreads, onX, origin, savePicture} from './world';
@@ -37,7 +38,7 @@ const fetched = (): Promise<Shop> => shop ??= (async () => {
   const m = await coming, table = stage ??= new m.Stage(el('stage')), full = await type; if (full) await m.layOut(full, (done) => nearer(0.68 + done * 0.22)); else shop = null; nearer(0.94); return {m, full, table};
 })().catch((error) => {shop = null; throw error;});
 /** The machine stands there, drawn: the picture that was shown meanwhile goes. */
-const arrived = (): void => {el('wait').hidden = true; el('stage').dataset.up = '';};
+const arrived = (): void => {el('wait').hidden = true; el('stage').dataset.up = ''; if (el('stamp').hidden) {el('stamp').hidden = false; stamp.ready();}};
 /** What is said under the picture; said again in the other language when that is chosen. */
 const say = (text: () => string): void => {spoken = text; put(el('say'), text());};
 /** Whoever types is told beforehand where it goes. */
@@ -68,6 +69,7 @@ function dress(): void {
   const seal = el('seal'); seal.hidden = whose !== 'own' || !year || !totals.visitors || !writes(words, 'type'); put(seal, server.sealedBefore(words) ? S.unseal : S.seal); el<HTMLInputElement>('email').placeholder = el<HTMLInputElement>('email').ariaLabel = S.email;
   const object = el('object'); object.hidden = state !== 'done' || whose !== 'wall' || !hungAs; if (hungAs) put(object, server.isOwner() ? hungAs.hidden ? S.put : S.take : up ? S.unhang : S.report);
   const follow = el<HTMLAnchorElement>('follow'); if (FOLLOW) {follow.hidden = false; follow.href = (FOLLOW as {url: string}).url; put(follow, S.follow((FOLLOW as {name: string}).name));}
+  const by = el<HTMLAnchorElement>('stamp'); if (FOLLOW) by.href = (FOLLOW as {url: string}).url; by.ariaLabel = by.title = S.maker(MAKER); put(by.querySelector('b')!, S.made(MAKER)); stamp.show(by.querySelector('img')!, state === 'wait' || state === 'play' ? 'thinking' : state !== 'done' ? 'wave' : whose === 'own' ? 'celebrate' : 'love');
   const star = el<HTMLAnchorElement>('star'); if (CODE) {star.hidden = false; star.href = CODE; put(star, S.star);}
   tries(); look(); explain(); if (state === 'wall') for (const li of slips.children) (li as HTMLElement & {again?: () => void}).again?.();
 }
@@ -98,7 +100,7 @@ async function play(next: Letter, by: Whose, from: Hung | null = null): Promise<
   } catch (error) {if (mine !== job) return; console.error('The machine did not start', error); lame(); show('done'); return;} // The words can still be read, and answered
   show('play'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) stage?.leap();
 }
-const lame = (): void => {model = null; const w = el('what'); w.dataset.say = 'failed'; put(w, S.failed); el('wait').dataset.lame = ''; el('wait').hidden = false;};
+const lame = (): void => {model = null; const w = el('what'); w.dataset.say = 'failed'; put(w, S.failed); el('stamp').hidden = false; el('wait').dataset.lame = ''; el('wait').hidden = false;};
 
 /** What the machine is doing, read from the machine itself. A letter from a friend does not say beforehand which character comes. */
 function watch(): void {

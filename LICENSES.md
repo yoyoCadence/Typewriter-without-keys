@@ -6,6 +6,8 @@
 | Pinyin and English meanings, shortened, from the Unicode Han Database, by way of the npm packages unicode-pinyin and unicode-han-definitions (MIT, Copyright 2025-Present Aviv Keller) | `src/page/meanings.ts` | Unicode License v3, below |
 | three.js | `package.json` | MIT, Copyright 2010-2026 three.js authors |
 
+The mascot of 佑man (`src/page/stamp/`, `media/mascot.png`, `media/stamp.png`, and wherever it is on other pictures) is not what others made: it belongs to the owner of this site, and is not to be used for anything else.
+
 Which characters are the common ones was counted from the word list of Rime (github.com/rime/rime-essay); the list itself is not in here.
 
 ## Unicode License v3

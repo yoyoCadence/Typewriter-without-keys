@@ -77,7 +77,7 @@ test('what is offered can be typed, and is spelt out one sound for each characte
   for (const c of tray) assert.ok(read(c)[0].english, c); const opening = readFileSync(new URL('../drizzle/0001_opening.sql', import.meta.url), 'utf8'); const all = [...opening.matchAll(/\('(\p{Script=Han}+)'/gu)].map((m) => m[1]); assert.equal(all.length, 10); for (const w of all) assert.ok(says(w), `${w} has no English`);
 });
 test('the page has what a preview shows, and what the owner fills in is an address', () => {
-  for (const p of ['og:title', 'og:description', 'twitter:card']) assert.ok(page.includes(`"${p}"`), p); assert.ok(page.includes('content="/preview.jpg"')); assert.ok(statSync(new URL('../public/preview.jpg', import.meta.url)).size < 300_000); if (FOLLOW) assert.equal(new URL((FOLLOW as {url: string}).url).protocol, 'https:');
+  for (const p of ['og:title', 'og:description', 'twitter:card']) assert.ok(page.includes(`"${p}"`), p); assert.equal(page.match(/content="https:\/\/[a-z0-9.-]+\/preview\.jpg"/g)?.length, 2, 'whole addresses, for hosts that give out the page without asking the server'); assert.ok(statSync(new URL('../public/preview.jpg', import.meta.url)).size < 300_000); if (FOLLOW) assert.equal(new URL((FOLLOW as {url: string}).url).protocol, 'https:');
 });
 test('what is offered goes with the time of the year, and says in English what it means', () => {
   for (const [y, m, d, year] of [[2026, 11, 19, null], [2026, 11, 20, 2027], [2026, 11, 31, 2027], [2027, 0, 1, 2027], [2027, 0, 31, 2027], [2027, 1, 1, null]] as const) assert.equal(wishing(new Date(y, m, d)), year);
