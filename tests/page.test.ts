@@ -7,23 +7,27 @@ import {FOLLOW} from '../src/page/site';
 import {offered, wishing} from '../src/page/season';
 import {SAY, ago, first} from '../src/page/tongue';
 import {WORDS} from '../src/page/words';
-import {MOST, STANDS, hangs, writes} from '../src/shared';
+import {MOST, STANDS, hangs, pack, postIn, writes} from '../src/shared';
 import {TRAY} from '../src/machine/type/tray';
 
 const PAGE = 'https://jianzi.example/', tray = new Set(TRAY.join('')), page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-test('a letter comes out of its address as it went in; the address does not say what it is, and no server is told', () => {
-  for (const words of ['見字如面', '想', '今天早點回家吃飯', 'LOVE', '2027', '𠮷野家', '一二三四五六七八九十百千']) for (const how of ['type', 'sea'] as const) {
-    if (!writes(words, how)) continue; const link = linkTo(`${PAGE}?lang=en#old`, {words, how}); assert.deepEqual(letterIn(link), {words, how}); assert.equal(new URL(link).search, ''); assert.ok(link.startsWith(`${PAGE}#w=`)); for (const c of words) assert.ok(!/\p{Script=Han}/u.test(c) || !decodeURIComponent(link).includes(c));
+test('a letter comes out of its address as it went in; nobody can read it there, and only what may hang on the wall is told to the server', () => {
+  for (const words of ['見字如面', '想', '今天早點回家吃飯', 'LOVE', '2027', '𠮷野家', '一二三四五六七八九十百千', '願長輩健康自在，孩子平安成長，全家順心如意。']) for (const how of ['type', 'sea'] as const) {
+    if (!writes(words, how)) continue; const link = linkTo(`${PAGE}?lang=en#old`, {words, how}); assert.deepEqual(letterIn(link), {words, how}); const {pathname, hash} = new URL(link); assert.deepEqual([pathname, hash.startsWith('#w=')], hangs(words) ? [`/w/${pack(words)}`, false] : ['/', true]); for (const c of words) assert.ok(!/\p{Script=Han}/u.test(c) || !decodeURIComponent(link).includes(c));
   }
 });
+test('the owner\'s post is known by any address Threads gives for it', () => {
+  for (const a of ['https://www.threads.com/@some.body_1/post/DKx-1_abcDE', ' https://www.threads.net/@a/post/DKx-1_abcDE?xmt=AQF&slof=1 ', 'threads.com/t/DKx-1_abcDE/']) assert.equal(postIn(a), 'DKx-1_abcDE', a); for (const no of ['', 'https://www.threads.com/@a', 'https://evil.example/https://threads.com/@a/post/DKx1abc', 'https://threads.com.evil.example/@a/post/DKx1abc', 'javascript:alert(1)']) assert.equal(postIn(no), null, no);
+});
 test('an address that somebody made up is no letter', () => {
-  const packed = (text: string) => Buffer.from(text).toString('base64url'); assert.deepEqual(letterIn(`${PAGE}#w=${packed('晚安')}&fbclid=1`), {words: '晚安', how: 'type'}); for (const q of ['', '#owner', '#w=', '#w=%%%', '#w=____', `#w=${packed('<img src=x>')}`, `#w=${packed('字'.repeat(13))}`, '#w=5pep6bue5Zue5a6', '#m=sea']) assert.equal(letterIn(PAGE + q), null, q);
+  const packed = (text: string) => Buffer.from(text).toString('base64url'); assert.deepEqual(letterIn(`${PAGE}#w=${packed('晚安')}&fbclid=1`), {words: '晚安', how: 'type'}); for (const q of ['', '#owner', '#w=', '#w=%%%', '#w=____', `#w=${packed('<img src=x>')}`, `#w=${packed('字'.repeat(MOST + 1))}`, '#w=5pep6bue5Zue5a6', '#m=sea']) assert.equal(letterIn(PAGE + q), null, q); for (const path of ['w/', 'w/____', `w/${packed('<img src=x>')}`, `w/${packed('字'.repeat(MOST + 1))}`, `x/${packed('晚安')}`]) assert.equal(letterIn(PAGE + path), null, path); assert.deepEqual(letterIn(`${PAGE}w/${packed('晚安')}?m=sea&fbclid=1`), {words: '晚安', how: 'sea'});
   assert.deepEqual(letterIn(`${PAGE}#w=${packed('今天早點回家')}&m=sea`), {words: '今天早點回家', how: 'type'}, 'too many to stand up are typed on paper');
 });
-test('only letters, characters and figures are typed, and only Chinese hangs on the wall', () => {
-  assert.equal(writes(' 早點 回家 ', 'type'), '早點回家'); assert.equal(writes('字'.repeat(MOST), 'type')!.length, MOST); for (const no of ['', '   ', '字'.repeat(MOST + 1), '你好！', '🌙', '<b>x</b>', 'a\u0000b']) assert.equal(writes(no, 'type'), null, no); assert.equal(writes('字'.repeat(STANDS + 1), 'sea'), null);
-  assert.ok(hangs('今天早點回家')); for (const no of ['Amy生日快樂', '0912345678', '零九一二三四五六七八', '']) assert.ok(!hangs(no), no);
+test('only letters, characters, figures and marks are typed, and only Chinese hangs on the wall', () => {
+  assert.equal(writes(' 早點 回家 ', 'type'), '早點回家'); assert.equal(writes('字'.repeat(MOST), 'type')!.length, MOST); for (const no of ['', '   ', '字'.repeat(MOST + 1), '！！', '你好🌙', '你好@', '🌙', '<b>x</b>', 'a\u0000b']) assert.equal(writes(no, 'type'), null, no); assert.equal(writes('字'.repeat(STANDS + 1), 'sea'), null);
+  for (const [typed, written] of [['你好!', '你好！'], ['平安, 健康.', '平安，健康。'], ['然後......', '然後…'], ['真的?~', '真的？～'], ['“好”', '「好」'], ['加油！', '加油！']]) assert.equal(writes(typed, 'type'), written);
+  for (const yes of ['今天早點回家', '身體健康，萬事如意！', '2027平安', '希望家人平安健康，工作順利，每天都有好心情。']) assert.ok(hangs(yes), yes); for (const no of ['Amy生日快樂', '0912345678', '打我0912', '打我12，34，56', '零九一二三四五六七八', '零九一，二三四，五六七八', '2027', '！', '', '字'.repeat(MOST + 1)]) assert.ok(!hangs(no), no);
 });
 test('both languages say everything, and everything the page asks for', () => {
   const shape = (o: object): unknown => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'object' ? shape(v) : typeof v])); assert.deepEqual(shape(SAY.en), shape(SAY.zh)); for (const [, k] of page.matchAll(/data-say="(\w+)"/g)) assert.equal(typeof SAY.zh[k as 'wait'], 'string', k);

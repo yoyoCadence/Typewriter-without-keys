@@ -4,11 +4,17 @@
 
 ## Privacy
 
-A line sent to a friend stands after the `#` of its link, a part that browsers do not send to servers. It is encoded, not encrypted: whoever has the link can read it.
+Every Chinese line that is typed is hung on the public wall by itself, without a name; the page says so next to the field. With it goes the salted hash of the browser it came from, so that whoever typed it can take it off again.
 
-The server keeps the lines on the wall and the reports about them, a total of characters typed, and a salted hash for each browser, to count visitors. Whoever asks for their line to be sent back leaves an email address, which is kept with the line in the table `capsules`. The wall shows no more of it than `j•••@g•••`, to the owner as well; the whole list only comes from `/api/capsules` with the owner's key. **The site does not send any mail by itself:** the owner does, in June and in December, and then deletes the lines of that year.
+The link of such a line is `/w/…`. The server reads the line from that address to put it into the preview that other sites show of the link, as a title and as a picture (`/w/….png`). Private chats such as LINE and WhatsApp get the ordinary preview, so that it stays a surprise. A line that may not hang on the wall, such as one with Latin letters or a long number in it, stands after the `#` of its link instead (`/#w=…`), a part that browsers do not send to servers. Links of that older kind keep working. Either way the line is encoded, not encrypted: whoever has the link can read it.
+
+The server keeps the lines on the wall and the reports about them, a total of characters typed, a salted hash for each browser, to count visitors, and the owner's post on Threads, if one is set. Whoever asks for their line to be sent back leaves an email address, which is kept with the line in the table `capsules`. The wall shows no more of it than `j•••@g•••`, to the owner as well; the whole list only comes from `/api/capsules` with the owner's key. **The site does not send any mail by itself:** the owner does, in June and in December, and then deletes the lines of that year.
 
 Hashes of network addresses only serve to limit how often one address can write; once an hour old they are deleted with the next thing anybody writes.
+
+## For the owner
+
+Open `/#owner` and give the `OWNER_KEY`. The wall then has a button under each line to take it down or put it back, and a field for the address of a post on Threads. Once that is saved, “Post it on Threads” becomes “Reply with it on Threads” for everybody, and leads under that post. Save an empty field to undo it. Neither needs a new deployment.
 
 ## Run it
 
@@ -31,6 +37,7 @@ It is a Cloudflare Worker with static files and one D1 database bound as `DB`. T
 | `src/page/` | The page. Every text is in `tongue.ts`, in both languages |
 | `src/worker/` | The server and its rules |
 | `src/machine/` | The 3D model, made from the drawing in `public/drawing.svg` |
+| `tools/letter.mjs` | Makes `public/letter.bin` and `public/letter-type.bin`, from which the server puts together the pictures for previews |
 | `drizzle/` | The database |
 | `media/` | The pictures and the film of the README; not part of the site |
 | `tests/` | `npm test`, and a browser walk-through in `tests/browser/flows.mjs` |

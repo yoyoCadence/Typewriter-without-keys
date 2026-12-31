@@ -1,10 +1,11 @@
 /**
- * The server of 見字. It counts who came and how many characters were typed, and keeps the letters that people chose to hang on
- * the wall for everybody. A letter sent to a friend is not kept: it is in its link alone. A line that somebody wants to be sent
- * again later is kept with their address, and only the owner gets to see that.
+ * The server of 見字. It counts who came and how many characters were typed, and keeps the lines that were typed, without a name,
+ * for the wall where everybody sees them; the page says so where one types. A line that somebody wants to be sent again later is
+ * kept with their address, and only the owner gets to see that.
  */
 import type {D1Database} from '@cloudflare/workers-types';
-import {address, hangs, writes, yearFor, type Capsule, type How, type Hung, type Totals, type Wall} from '../shared';
+import {MOST, address, bare, hangs, postIn, unpack, writes, yearFor, type Capsule, type How, type Hung, type Totals, type Wall} from '../shared';
+import {picture} from './picture';
 import {OBJECTIONS, OFTEN, SEALS, blocked, covered} from './rules';
 
 export interface Env {
@@ -16,7 +17,7 @@ export interface Env {
   /** More words that do not hang on the wall, with commas between them. */
   BLOCKED?: string;
 }
-const PAGE = 24, HOUR = 3_600_000, HEADERS = {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'};
+const PAGE = 60, HOUR = 3_600_000, HEADERS = {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'};
 /** The address that the writer of a letter left with the same words. It does not go to the wall uncovered, not even for the owner. */
 const SEALED = '(SELECT email FROM capsules WHERE capsules.who = letters.who AND capsules.words = letters.words) AS sealed';
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), {status, headers: HEADERS});
@@ -28,7 +29,7 @@ const hash = async (text: string): Promise<string> => [...new Uint8Array(await c
 const same = async (a: string, b: string): Promise<boolean> => (await hash(a)) === (await hash(b));
 
 async function totals(db: D1Database): Promise<Totals> {
-  const [v, c] = await db.batch<{n: number | null}>([db.prepare('SELECT max(number) AS n FROM visitors'), db.prepare("SELECT n FROM totals WHERE name = 'characters'")]); return {visitors: v.results[0]?.n ?? 0, characters: c.results[0]?.n ?? 0};
+  const [v, c, p] = await db.batch<{n: number | string | null}>([db.prepare('SELECT max(number) AS n FROM visitors'), db.prepare("SELECT n FROM totals WHERE name = 'characters'"), db.prepare("SELECT value AS n FROM secrets WHERE name = 'post'")]), post = p.results[0]?.n; return {visitors: Number(v.results[0]?.n ?? 0), characters: Number(c.results[0]?.n ?? 0), ...post ? {post: String(post)} : {}};
 }
 async function body(request: Request): Promise<Record<string, unknown>> {
   if (Number(request.headers.get('content-length') ?? 0) > 2000) throw new No(413, 'long'); const text = await request.text(); if (text.length > 2000) throw new No(413, 'long');
@@ -63,13 +64,17 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     return json({number, ...await totals(db)});
   }
   if (method === 'POST' && path === '/typed') { // How many, and nothing about which
-    const b = await body(request), n = b.n; if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 12) throw new No(400, 'unclear'); await often(db, await known(db, request, b.who), 'typed');
+    const b = await body(request), n = b.n; if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > MOST) throw new No(400, 'unclear'); await often(db, await known(db, request, b.who), 'typed');
     await db.prepare("UPDATE totals SET n = n + ? WHERE name = 'characters'").bind(n).run(); return json(await totals(db));
   }
   if (method === 'POST' && path === '/letters') {
-    const b = await body(request), how: How = b.how === 'sea' ? 'sea' : 'type', words = typeof b.words === 'string' ? writes(b.words, how) : null; if (!words || !hangs(words)) throw new No(400, 'chinese'); if (blocked(words, env.BLOCKED)) throw new No(422, 'words');
+    const b = await body(request), how: How = b.how === 'sea' ? 'sea' : 'type', words = typeof b.words === 'string' ? writes(b.words, how) : null; if (!words || !hangs(words)) throw new No(400, 'chinese'); if (blocked(bare(words), env.BLOCKED)) throw new No(422, 'words');
     const me = await known(db, request, b.who); await often(db, me, 'hang'); const twin = await db.prepare('SELECT id FROM letters WHERE who = ? AND words = ? AND hidden = 0').bind(me.who, words).first<number>('id'); if (twin !== null) return json({id: twin});
     const id = await db.prepare('INSERT INTO letters (words, how, at, who) VALUES (?, ?, ?, ?) RETURNING id').bind(words, how, Date.now(), me.who).first<number>('id'); return json({id}, 201);
+  }
+  if (method === 'POST' && path === '/post') { // Under which post on Threads people are led to put their lines; none, and they write one of their own
+    if (!owner) throw new No(403, 'owner'); const {url: where} = await body(request), post = typeof where === 'string' ? postIn(where) : null; if (!post && where !== '') throw new No(400, 'post');
+    await db.prepare(post ? "INSERT INTO secrets (name, value) VALUES ('post', ?1) ON CONFLICT (name) DO UPDATE SET value = ?1" : "DELETE FROM secrets WHERE name = 'post' AND ?1 = ''").bind(post ?? '').run(); return json(await totals(db));
   }
   if (method === 'GET' && path === '/capsules') {if (!owner) throw new No(403, 'owner'); const {results} = await db.prepare('SELECT id, words, email, year, tongue, at FROM capsules ORDER BY id').all<Capsule>(); return json({capsules: results});}
   if (method === 'POST' && path === '/capsules') { // To be sent again in June and in December. The same line again only changes the address
@@ -89,15 +94,28 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   throw new No(404, 'unclear');
 }
 
+/** The address of a line, and of its picture. */
+const LINE = /^\/w\/([\w-]{2,200}?)(\.png)?$/;
+/** Programs that show links in a private chat. There it stays a surprise what somebody typed; on Threads, X and the like it is what makes others look. */
+const CHAT = /line-poker|Facebot Twitterbot|WhatsApp|TelegramBot|Discordbot|Slackbot|Viber/i;
+/** A line that may be shown, by the same rules as on the wall. */
+const shown = (packed: string, env: Env): string | null => {const said = unpack(packed); return said && writes(said, 'type') === said && hangs(said) && !blocked(bare(said), env.BLOCKED) ? said : null;};
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
       try {return await api(request, env, url);} catch (error) {if (error instanceof No) return json({why: error.why}, error.status); console.error(error); return json({why: 'closed'}, 503);}
     }
-    if (!env.ASSETS) return new Response('Not found', {status: 404}); const answer = await env.ASSETS.fetch(request);
+    const {ASSETS} = env; if (!ASSETS) return new Response('Not found', {status: 404}); const [, packed, png] = LINE.exec(url.pathname) ?? [], words = packed ? shown(packed, env) : null;
+    if (png) {
+      const made = words && await picture(words, async (file) => {const a = await ASSETS.fetch(new Request(url.origin + file)); if (!a.ok) throw new Error(`${file}: ${a.status}`); return a.arrayBuffer();}).catch((error) => {console.error(error); return null;});
+      return made ? new Response(made, {headers: {'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable'}}) : Response.redirect(`${url.origin}/preview.jpg`, 302);
+    }
+    const answer = await ASSETS.fetch(packed ? new Request(`${url.origin}/`, {method: request.method}) : request);
     if (!answer.headers.get('content-type')?.startsWith('text/html') || request.method !== 'GET' || answer.status !== 200) return answer;
     // The picture in a link's preview needs its whole address, which only the server knows
-    const headers = new Headers(answer.headers); headers.delete('content-length'); headers.delete('etag'); return new Response((await answer.text()).replaceAll('content="/preview.jpg"', `content="${url.origin}/preview.jpg"`), {status: 200, headers});
+    const headers = new Headers(answer.headers); headers.delete('content-length'); headers.delete('etag'); const own = words && !CHAT.test(request.headers.get('user-agent') ?? ''), page = (await answer.text()).replaceAll('content="/preview.jpg"', `content="${url.origin}${own ? `/w/${packed}.png` : '/preview.jpg'}"`);
+    return new Response(own ? page.replace(/(<meta property="og:title" content=")[^"]*/, `$1「${words}」`).replace(/(<meta property="og:description" content=")[^"]*/, '$1一台沒有鍵盤的中文打字機打的。點開看它怎麼打，再換你打一句。 Typed on a Chinese typewriter without keys. Watch it, then type yours.') : page, {status: 200, headers});
   },
 };

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import test from 'node:test';
-import {hangs, yearFor, type Wall} from '../src/shared';
+import {inflateSync} from 'node:zlib';
+import {hangs, pack, yearFor, type Wall} from '../src/shared';
 import server, {type Env} from '../src/worker';
 import {OBJECTIONS, OFTEN, SEALS, blocked} from '../src/worker/rules';
 
@@ -25,16 +26,17 @@ test('a visitor counts once, however often they come, and gets a number', async 
   assert.ok(!JSON.stringify(lite.prepare('SELECT * FROM visitors').all()).includes(who(1)), 'the number of the browser is not kept as it is'); assert.equal((await ask('/visit', {who: 'me'})).status, 400);
 });
 test('characters are counted, and not what they were', async () => {
-  const {ask} = site(); await ask('/typed', {who: who(1), n: 4}); assert.equal((await ask('/typed', {who: who(2), n: 12})).characters, 16); for (const n of [0, 13, 1.5, '4', -3, null]) assert.equal((await ask('/typed', {who: who(1), n})).status, 400);
+  const {ask} = site(); await ask('/typed', {who: who(1), n: 4}); assert.equal((await ask('/typed', {who: who(2), n: 12})).characters, 16); for (const n of [0, 25, 1.5, '4', -3, null]) assert.equal((await ask('/typed', {who: who(1), n})).status, 400);
 });
 test('a line hangs where all see it, newest first, and its writer can take it back', async () => {
   const {ask, wall, lite} = site(), {id, status} = await ask('/letters', {who: who(1), words: ' 想 你 ', how: 'sea'}); assert.equal(status, 201); const [first] = (await wall()).letters; assert.deepEqual([first.id, first.words, first.how], [id, '想你', 'sea']); assert.deepEqual(Object.keys(first).sort(), ['at', 'how', 'id', 'words'], 'nothing is told of who wrote it');
   assert.equal((await ask('/letters', {who: who(1), words: '想你', how: 'sea'})).id, id, 'the same line twice is one'); assert.equal((await ask(`/letters/${id}/take`, {who: who(2)})).status, 403); assert.equal((await ask(`/letters/${id}/take`, {who: who(1)})).ok, true); assert.equal((await wall()).letters.length, 10); assert.equal(lite.prepare("SELECT count(*) AS n FROM letters WHERE words = '想你'").get()!.n, 0, 'gone for good');
   assert.equal((await ask('/letters/10/take', {who: who(1)})).status, 403);
 });
-test('no Latin letters, numbers, links, abuse or long texts hang there', async () => {
-  const {ask, wall} = site({BLOCKED: '芋頭, 香菜'}); for (const words of ['0912345678', '打我0912', 'LINE加我', '你好！', '字'.repeat(13), '', '零九一二三四五六七八', 7, null]) assert.equal((await ask('/letters', {who: who(1), words, how: 'type'})).why, 'chinese', String(words));
-  for (const words of ['你是白痴', '芋頭真好吃', '我不要香菜']) assert.equal((await ask('/letters', {who: who(1), words, how: 'type'})).why, 'words', words); assert.equal((await wall()).letters.length, 10);
+test('no Latin letters, telephone numbers, links, abuse or long texts hang there; marks and a year do', async () => {
+  const {ask, wall} = site({BLOCKED: '芋頭, 香菜'}); for (const words of ['0912345678', '打我0912', 'LINE加我', '你好@', '2027', '字'.repeat(25), '', '零九一二三四五六七八', 7, null]) assert.equal((await ask('/letters', {who: who(1), words, how: 'type'})).why, 'chinese', String(words));
+  for (const words of ['你是白痴', '你是白，痴！', '芋頭真好吃', '我不要香菜']) assert.equal((await ask('/letters', {who: who(1), words, how: 'type'})).why, 'words', words); assert.equal((await wall()).letters.length, 10);
+  await ask('/letters', {who: who(1), words: '2027,身體健康!', how: 'type'}); assert.equal((await wall()).letters[0].words, '2027，身體健康！');
 });
 test('when enough different people object, a line is hidden; the owner sees why, and decides', async () => {
   const {ask, wall} = site(), {id} = await ask('/letters', {who: who(1), words: '某某某很壞', how: 'type'}), key = {'x-owner-key': KEY}; for (let i = 0; i < 5; i++) await ask(`/letters/${id}/report`, {who: who(2)}); assert.equal((await wall()).letters[0].id, id, 'one person is one person');
@@ -50,7 +52,7 @@ test('a line to be sent back is kept with its address, which only the owner sees
   await ask('/capsules', {who: who(1), words: '新年新希望', email: 'b@c.tw'}); assert.deepEqual(lite.prepare('SELECT email FROM capsules').all().map((r) => r.email), ['b@c.tw'], 'the same line again only changes the address'); await ask('/capsules/take', {who: who(2), words: '新年新希望'}); assert.equal((await ask('/capsules', undefined, key)).capsules.length, 1, 'nobody takes back another\'s'); await ask('/capsules/take', {who: who(1), words: '新年新希望'}); assert.equal((await ask('/capsules', undefined, key)).capsules.length, 0); assert.equal((await wall()).letters[1].sealed, undefined);
 });
 test('what is no address is not kept, and nobody\'s letter box can be filled', async () => {
-  const {ask} = site(); for (const email of ['', 'me', 'me@', '@x.tw', 'a b@x.tw', 'a@x', '=1+1@x.tw', 'a@x.tw,b@x.tw', '<a@x.tw>', 'a@-x.tw', `${'a'.repeat(200)}@x.tw`, 7, null]) assert.equal((await ask('/capsules', {who: who(1), words: '平安', email})).why, 'email', String(email)); assert.equal((await ask('/capsules', {who: who(1), words: '你好！', email: 'a@x.tw'})).status, 400);
+  const {ask} = site(); for (const email of ['', 'me', 'me@', '@x.tw', 'a b@x.tw', 'a@x', '=1+1@x.tw', 'a@x.tw,b@x.tw', '<a@x.tw>', 'a@-x.tw', `${'a'.repeat(200)}@x.tw`, 7, null]) assert.equal((await ask('/capsules', {who: who(1), words: '平安', email})).why, 'email', String(email)); assert.equal((await ask('/capsules', {who: who(1), words: '你好@', email: 'a@x.tw'})).status, 400);
   let n = 0; for (let i = 0; i < SEALS + 3; i++) if ((await ask('/capsules', {who: who(i + 1), words: '平安', email: 'a@x.tw'})).status === 201) n++; assert.equal(n, SEALS); assert.equal((await ask('/capsules', {who: who(1), words: '平安', email: 'a@x.tw'})).status, 201, 'but one\'s own can be changed');
   assert.deepEqual([yearFor(new Date(2026, 11, 19)), yearFor(new Date(2026, 11, 31)), yearFor(new Date(2027, 0, 1))], [2026, 2027, 2027]);
 });
@@ -58,15 +60,26 @@ test('nobody is the owner without the key, or where none has been set', async ()
   const wrong = {'x-owner-key': 'guess'}; assert.equal((await site().ask('/wall', undefined, wrong)).status, 403); for (const OWNER_KEY of [undefined, '']) for (const k of ['', 'undefined', KEY]) assert.notEqual((await site({OWNER_KEY}).wall({'x-owner-key': k}) as any).letters?.[0].hidden, false);
 });
 test('one browser, and one address, can only do so much in an hour', async () => {
-  const {ask} = site(), at = {'cf-connecting-ip': '192.0.2.1'}; let n = 0; const lines = [...'春夏秋冬山水風雨日月星雲花草樹木鳥魚牛羊'].flatMap((a) => [...'東西南北'].map((b) => a + b)); for (const words of lines.slice(0, 9)) if ((await ask('/letters', {who: who(1), words, how: 'type'})).status === 201) n++; assert.equal(n, OFTEN.hang[0]);
-  n = 0; for (const [i, words] of lines.slice(9, 60).entries()) if ((await ask('/letters', {who: who(100 + i), words, how: 'type'}, at)).status === 201) n++; assert.equal(n, OFTEN.hang[1]); assert.equal((await ask('/letters', {who: who(200), words: '還有位子', how: 'type'}, {'cf-connecting-ip': '192.0.2.2'})).status, 201);
+  const {ask} = site(), at = {'cf-connecting-ip': '192.0.2.1'}; let n = 0; const lines = [...'春夏秋冬山水風雨日月星雲花草樹木鳥魚牛羊'].flatMap((a) => [...'東西南北'].map((b) => a + b)); for (const words of lines.slice(0, OFTEN.hang[0] + 3)) if ((await ask('/letters', {who: who(1), words, how: 'type'})).status === 201) n++; assert.equal(n, OFTEN.hang[0]);
+  n = 0; for (let i = 0; i < OFTEN.hang[1] + 5; i++) if ((await ask('/letters', {who: who(100 + i), words: lines[i % lines.length], how: 'type'}, at)).status === 201) n++; assert.equal(n, OFTEN.hang[1]); assert.equal((await ask('/letters', {who: who(9000), words: '還有位子', how: 'type'}, {'cf-connecting-ip': '192.0.2.2'})).status, 201);
 });
 test('another site cannot write in a visitor\'s name, and long or broken messages are refused', async () => {
   const {ask} = site(); assert.equal((await ask('/visit', {who: who(1)}, {origin: 'https://elsewhere.example'})).status, 403); assert.equal((await ask('/visit', {who: who(1), more: 'x'.repeat(3000)})).status, 413); assert.equal((await ask('/nothing')).status, 404); assert.equal((await ask('/letters/1%20or%201/report', {who: who(1)})).status, 404);
 });
 test('the wall comes in pages', async () => {
-  const {wall, lite, ask} = site(); for (let i = 0; i < 30; i++) lite.exec(`INSERT INTO letters (words, how, at, who) VALUES ('字', 'type', ${i + 1}, 'x${i}')`); const one = await wall(); assert.deepEqual([one.letters.length, one.more], [24, true]); const two = await ask(`/wall?before=${one.letters.at(-1)!.id}`); assert.deepEqual([two.letters.length, two.more], [16, false]); assert.equal(new Set([...one.letters, ...two.letters].map((l) => l.id)).size, 40);
+  const {wall, lite, ask} = site(); for (let i = 0; i < 66; i++) lite.exec(`INSERT INTO letters (words, how, at, who) VALUES ('字', 'type', ${i + 1}, 'x${i}')`); const one = await wall(); assert.deepEqual([one.letters.length, one.more], [60, true]); const two = await ask(`/wall?before=${one.letters.at(-1)!.id}`); assert.deepEqual([two.letters.length, two.more], [16, false]); assert.equal(new Set([...one.letters, ...two.letters].map((l) => l.id)).size, 76);
 });
 test('without its database it says so, and the page itself still comes, its preview with a whole address', async () => {
   const none = await server.fetch(new Request(`${HERE}/api/wall`), {}); assert.equal(none.status, 503); const ASSETS = {fetch: async () => new Response('<meta property="og:image" content="/preview.jpg">', {headers: {'content-type': 'text/html'}})}; assert.equal(await (await server.fetch(new Request(HERE), {ASSETS})).text(), `<meta property="og:image" content="${HERE}/preview.jpg">`);
+});
+test('the link of a line shows it to whoever makes a preview, by the rules of the wall; in a private chat it stays a surprise', async () => {
+  const file = (name: string) => readFileSync(new URL(`..${name === '/' ? '/index.html' : `/public${name}`}`, import.meta.url)), ASSETS = {fetch: async (r: Request) => {const {pathname} = new URL(r.url); return new Response(new Uint8Array(file(pathname)), {headers: {'content-type': pathname === '/' ? 'text/html' : 'application/octet-stream'}});}};
+  const get = (path: string, agent = 'facebookexternalhit/1.1') => server.fetch(new Request(HERE + path, {headers: {'user-agent': agent}}), {ASSETS, BLOCKED: '芋頭'} as Env), said = async (words: string, agent?: string) => /og:title" content="([^"]*)[^]*og:image" content="([^"]*)/.exec(await (await get(`/w/${pack(words)}`, agent)).text())!.slice(1);
+  assert.deepEqual(await said('身體健康！'), ['「身體健康！」', `${HERE}/w/${pack('身體健康！')}.png`]); for (const agent of ['Twitterbot/1.0', 'meta-externalagent/1.1', 'Mozilla/5.0']) assert.equal((await said('身體健康！', agent))[0], '「身體健康！」', agent);
+  const quiet = [/^有人打了一句話給你/, `${HERE}/preview.jpg`] as const; for (const [words, agent] of [['身體健康', 'facebookexternalhit/1.1;line-poker/1.0'], ['身體健康', 'Mozilla/5.0 (Macintosh) facebookexternalhit/1.1 Facebot Twitterbot/1.0'], ['你是白痴'], ['芋頭真好吃'], ['打我0912345678'], ['"><script>'], ['Amy']] as [string, string?][]) {const [title, image] = await said(words, agent); assert.match(title, quiet[0], words); assert.equal(image, quiet[1], words);}
+  const png = await get(`/w/${pack('2027，身體健康！')}.png`), b = Buffer.from(await png.arrayBuffer()); assert.equal(png.headers.get('content-type'), 'image/png'); assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [1200, 630]); const at = b.indexOf('IDAT'), pixels = inflateSync(b.subarray(at + 4, at + 4 + b.readUInt32BE(at - 4))); assert.equal(pixels.length, 1201 * 630, 'its checksum is right, too, or this would not open'); assert.ok(pixels.filter((v) => v > 10 && v < 16).length > 9000, 'there is ink on it');
+  for (const no of ['你是白痴', '龘龘']) {const r = await get(`/w/${pack(no)}.png`); assert.deepEqual([r.status, r.headers.get('location')], [302, `${HERE}/preview.jpg`], no);}
+});
+test('only the owner says under which post on Threads people are led', async () => {
+  const {ask} = site(), key = {'x-owner-key': KEY}, url = 'https://www.threads.com/@some.body/post/DKx1abcDE'; assert.equal((await ask('/post', {url})).status, 403); assert.equal((await ask('/post', {url: 'https://example.com'}, key)).why, 'post'); assert.equal((await ask('/visit', {who: who(1)})).post, undefined); assert.equal((await ask('/post', {url}, key)).post, 'DKx1abcDE'); assert.equal((await ask('/visit', {who: who(1)})).post, 'DKx1abcDE'); await ask('/post', {url: ''}, key); assert.equal((await ask('/visit', {who: who(1)})).post, undefined);
 });
