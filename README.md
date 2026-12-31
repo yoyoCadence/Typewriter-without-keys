@@ -8,6 +8,23 @@
 
 <br>
 
+## What is your first line of 2027?
+
+In old China, the first thing you wrote in the new year mattered. It was called 開筆, "opening the brush": a few words, your wish for the whole year. Emperors wrote theirs too, then sealed it away and showed no one.
+
+Nobody owns a brush anymore. So open the year with a typewriter.
+
+<p align="center">
+  <a href="media/new-year-en.mp4"><img src="media/new-year-en.webp" alt="A short film: the typewriter counts down four, three, two, one in Chinese; the tray of metal type goes off like fireworks and settles into four golden characters, Happy New Year" width="320"></a><br>
+  <sub><a href="media/new-year-en.mp4">▶ Watch it with sound (20 seconds)</a></sub>
+</p>
+
+Send it to a friend, so that they type theirs. Or seal it: it comes back to you in June, and once more in December.
+
+<h3 align="center"><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en">▶ Type your first line</a></h3>
+
+<br>
+
 ## Somebody typed you a message
 
 <p align="center"><b><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en#w=56Wd5L2g5aW96YGL">✉️ Open it and watch it being typed →</a></b></p>
