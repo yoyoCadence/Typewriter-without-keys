@@ -1,5 +1,5 @@
 /** The page's side of the counting and of the wall. Everything else goes on when the server is away. */
-import type {How, Totals, Wall} from '../shared';
+import type {How, Posts, Totals, Wall} from '../shared';
 
 /** Why the server would not: a word that SAY[..].no knows. */
 export class Refused extends Error {constructor(readonly why: string) {super(why);}}
@@ -31,7 +31,7 @@ const kept = (): string[] => {try {const all: unknown = JSON.parse(keep.get('sea
 export const sealedBefore = (words: string): boolean => kept().includes(words);
 export async function seal(words: string, email: string, tongue: string): Promise<void> {await ask('/capsules', {words, email, tongue}); keep.set('sealed', JSON.stringify([...new Set([...kept(), words])]));}
 export async function unseal(words: string): Promise<void> {await ask('/capsules/take', {words}); keep.set('sealed', JSON.stringify(kept().filter((w) => w !== words)));}
-/** For the owner: under which post on Threads or X people are led to put their lines. An empty address takes both away. */
-export const place = (url: string): Promise<Totals> => ask('/post', {url});
-/** Only for this visit: the key is not kept. */
-export async function own(key: string): Promise<void> {owner = key; try {await wall();} catch (error) {owner = ''; throw error;}}
+/** For the owner: under which posts on Threads and X people are led to put their lines. An empty address takes that one away. */
+export const place = (post: string, postX: string): Promise<Posts> => ask('/post', {post, postX});
+/** Only for this visit: the key is not kept. Tells which posts are set, so that none is forgotten. */
+export async function own(key: string): Promise<Posts> {owner = key; try {return await ask<Posts>('/post');} catch (error) {owner = ''; throw error;}}

@@ -14,7 +14,7 @@ Hashes of network addresses only serve to limit how often one address can write;
 
 ## For the owner
 
-Open `/#owner` and give the `OWNER_KEY`. The wall then has a button under each line to take it down or put it back, and a field for the address of a post on Threads or on X. Save one after the other: both are remembered. From then on “Tell the world” leads people under that post; where none is set, they write a post of their own. Save an empty field to take both away. None of this needs a new deployment.
+Open `/#owner` and give the `OWNER_KEY`. The wall then has a button under each line to take it down or put it back, and above it are two fields, for the address of a post on Threads and of one on X. Save them, and “Tell the world” leads people under these posts; where a field is empty, they write a post of their own. Whenever you come back with the key you see which posts are set, and can open them to check. “Clear both” takes both away at once. None of this needs a new deployment.
 
 “Tell the world” does not ask where to. `src/page/world.ts` looks at the page or the app that led here (the referrer, then the name of the browser inside an app), then at `?from=threads` or `?from=x` in the address, then at what it knew earlier in the same window; if nothing tells, it is Threads. So put the address with `?from=threads` under your post on Threads, and the one with `?from=x` under your post on X. The links that people send carry the same mark.
 

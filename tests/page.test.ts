@@ -19,8 +19,8 @@ test('a letter comes out of its address as it went in; nobody can read it there,
   }
 });
 test('the owner\'s posts are known by any address that Threads and X give for them', () => {
-  for (const a of ['https://www.threads.com/@some.body_1/post/DKx-1_abcDE', ' https://www.threads.net/@a/post/DKx-1_abcDE?xmt=AQF&slof=1 ', 'threads.com/t/DKx-1_abcDE/']) assert.deepEqual(postIn(a), {on: 'post', id: 'DKx-1_abcDE'}, a);
-  for (const a of ['https://x.com/some_body/status/2006012345678901234', ' https://twitter.com/a/status/2006012345678901234?s=46&t=abc ', 'https://mobile.x.com/a/status/2006012345678901234/photo/1', 'x.com/i/status/2006012345678901234', 'https://x.com/i/web/status/2006012345678901234']) assert.deepEqual(postIn(a), {on: 'postX', id: '2006012345678901234'}, a);
+  for (const a of ['https://www.threads.com/@some.body_1/post/DKx-1_abcDE', ' https://www.threads.net/@a/post/DKx-1_abcDE?xmt=AQF&slof=1 ', 'threads.com/t/DKx-1_abcDE/']) {const {at, ...p} = postIn(a)!; assert.deepEqual(p, {on: 'post', id: 'DKx-1_abcDE'}, a); assert.match(at, /^https:\/\/(www\.)?threads\.(com|net)\/(@[\w.]+\/post|t)\/DKx-1_abcDE$/);}
+  for (const a of ['https://x.com/some_body/status/2006012345678901234', ' https://twitter.com/a/status/2006012345678901234?s=46&t=abc ', 'https://mobile.x.com/a/status/2006012345678901234/photo/1', 'x.com/i/status/2006012345678901234', 'https://x.com/i/web/status/2006012345678901234']) {const {at, ...p} = postIn(a)!; assert.deepEqual(p, {on: 'postX', id: '2006012345678901234'}, a); assert.match(at, /^https:\/\/[\w.]+\/[\w/]+\/status\/2006012345678901234$|^https:\/\/x\.com\/i\/status\/2006012345678901234$/);}
   for (const no of ['', 'https://www.threads.com/@a', 'https://evil.example/https://threads.com/@a/post/DKx1abc', 'https://threads.com.evil.example/@a/post/DKx1abc', 'javascript:alert(1)', 'https://x.com/a', 'https://x.com/a/status/abcdefgh', 'https://x.com.evil.example/a/status/2006012345678901234', 'https://evilx.com/a/status/2006012345678901234']) assert.equal(postIn(no), null, no);
 });
 test('Threads and X open with the line, its meaning and its link in the text, under the owner\'s post if there is one', () => {
