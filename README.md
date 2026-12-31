@@ -1,48 +1,91 @@
-# Typewriter Without Keys 見字
+<p align="center">
+  <a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en"><img src="media/hero-en.jpg" alt="An old green typewriter. Out of its tray of metal type, four golden Chinese characters stand up. This typewriter has no keys." width="100%"></a>
+</p>
 
-[中文說明](README.zh-TW.md)
+<h2 align="center"><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en">▶ Type something on it now</a></h2>
 
-![The typewriter, with its tray of metal type](public/preview.jpg)
+<p align="center">Free. Nothing to install, nothing to sign up for. Works on your phone.<br><b>You do not need to know any Chinese.</b><br><a href="README.zh-TW.md">中文</a></p>
 
-Chinese has tens of thousands of characters, far too many for keys. So the old Chinese typewriter had none: thousands of loose pieces of metal type lay in a tray, and the typist found each character by hand.
+<br>
 
-This is one in your browser, in 3D. Type a line and watch the machine find every character among 2,160 different pieces, pick it up, ink it, strike it on the paper and put it back.
+## Somebody typed you a message
 
-## What it does
+<p align="center"><b><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en#w=56Wd5L2g5aW96YGL">✉️ Open it and watch it being typed →</a></b></p>
 
-- **Send a line to one person.** The link does not show what it says. Your friend opens it and watches it being typed.
-- **No Chinese needed.** Type `moon` or `miss you` and choose the Chinese for it. You see how it sounds and what it means. The interface is in English and Traditional Chinese; what the machine types is always Chinese.
-- **See what others typed** on a public wall. Only what you put there yourself is public, and you can take it back.
-- **Raise characters out of the tray**, up to four at a time. That part is imagination; the tray without keys is history.
+That is the whole idea. You can stop reading here.
 
-## Privacy
+<br>
 
-A line sent to a friend stands after the `#` of its link, a part that browsers do not send to servers. It is encoded, not encrypted: whoever has the link can read it.
+## Still here? Then let us tell you about the machine
 
-The server keeps the lines on the wall and the reports about them, a total of characters typed, and a salted hash for each browser, to count visitors. Hashes of network addresses only serve to limit how often one address can write; once an hour old they are deleted with the next thing anybody writes.
+Chinese has tens of thousands of characters. Try putting those on a keyboard.
 
-## Run it
+So the old Chinese typewriter gave up on keys. Instead it had a tray, with thousands of loose pieces of metal type in it, one for each character. To type a word, you had to *go and find it*.
 
-Needs Node 22.19 or later.
+This is one of those machines, in your browser. Give it a line, and it really does go looking: 2,160 pieces, no two the same. It finds the right one, grips it, rolls it over the ink, strikes it on the paper, and puts it back where it belongs.
 
-```
-npm ci
-npm run dev      # the whole site, with a database on your own computer
-npm test
-```
+Then it goes looking for the next one.
 
-## Deploy it
+<p align="center">
+  <a href="media/film.mp4"><img src="media/film.webp" alt="A short film: a gripper reaches into a sea of metal type, picks one piece and strikes it on paper; then the whole tray moves like waves and four characters stand up out of it" width="320"></a><br>
+  <sub><a href="media/film.mp4">▶ Watch it with sound (20 seconds)</a></sub>
+</p>
 
-It is a Cloudflare Worker with static files and one D1 database bound as `DB`. The build also leaves what ChatGPT Sites asks for. [AGENTS.md](AGENTS.md) has the layout, the settings and what to check afterwards.
+It is the slowest way to send a message. That is why it means something.
 
-## Where things are
+<br>
 
-| Path | What |
-| --- | --- |
-| `src/page/` | The page. Every text is in `tongue.ts`, in both languages |
-| `src/worker/` | The server and its rules |
-| `src/machine/` | The 3D model, made from the drawing in `public/drawing.svg` |
-| `drizzle/` | The database |
-| `tests/` | `npm test`, and a browser walk-through in `tests/browser/flows.mjs` |
+## How to play
 
-What others made, and their licences: [LICENSES.md](LICENSES.md).
+<a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en"><img src="media/steps-en.jpg" alt="Four steps: say it, watch it hunt, send it, look at what others typed" width="100%"></a>
+
+<br>
+
+## Say it in Chinese, without knowing any
+
+Type `moon`, `home` or `miss you`, and pick the Chinese for it. You will see how it sounds and what it means. Or take one of these. Tap, and the machine types it for you:
+
+| For | Tap to see it typed | It says |
+| --- | --- | --- |
+| Somebody working late | [早點回家](https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en#w=5pep6bue5Zue5a62) | Come home early |
+| Somebody you lost touch with | [好久不見](https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en#w=5aW95LmF5LiN6KaL) | Long time no see |
+| Somebody you never said it to | [對不起](https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en#w=5bCN5LiN6LW3) | I am sorry |
+| Somebody who should know by now | [謝謝你一直都在](https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en#w=6Kyd6Kyd5L2g5LiA55u06YO95Zyo) | Thank you for always being here |
+| Everybody, tonight | [新年快樂](https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en#w=5paw5bm05b-r5qiC&m=sea) | Happy new year |
+
+Send it to a friend, and let them guess what it says before they look.
+
+<br>
+
+## Sometimes the words stand up
+
+It can also skip the paper. The whole tray starts to move like water, and then, piece by piece, your words rise out of it.
+
+<p align="center"><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en#w=5oOz5L2g&m=sea"><img src="media/tray.jpg" alt="Two thousand pieces of metal type moving like waves" width="520"></a><br><sub><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en#w=5oOz5L2g&m=sea">▶ Watch “miss you” stand up</a></sub></p>
+
+<br>
+
+## Drawn first, then built
+
+Before there was a machine there was a drawing. Every line on it became metal.
+
+<p align="center"><a href="public/drawing.svg"><img src="media/drawing-and-machine.jpg" alt="The left half is the finished machine, the right half its drawing" width="520"></a><br><sub><a href="public/drawing.svg">See the whole drawing</a></sub></p>
+
+(To be honest: the tray without keys is history. The words that stand up by themselves are ours.)
+
+<br>
+
+## You may be wondering
+
+**Does it cost anything?** No, and it does not ask who you are.
+
+**Can others read what I send?** No. Your line is only in the link you send, and we do not keep it. Whoever has the link can read it.
+
+**What is “See what others typed”?** A public wall. Only what you put there yourself is on it, and you can take it back.
+
+<br>
+
+<h2 align="center"><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=en">Who would you type something for?</a></h2>
+
+<p align="center">If you like it, a ⭐ at the top of this page helps others find it.<br>
+<a href="https://www.threads.com/@memoryyoyoyo">Follow on Threads</a> · <a href="docs/technical.md">You write code? The technical part is here</a> · <a href="LICENSES.md">Licences of the typeface and the data</a></p>

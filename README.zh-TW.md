@@ -1,51 +1,93 @@
-# 見字 Typewriter Without Keys
+<p align="center">
+  <a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh"><img src="media/hero-zh.jpg" alt="一台綠色的老打字機，字盤裡的鉛字站起來，排成金色的「見字如面」。這台打字機沒有鍵盤。" width="100%"></a>
+</p>
 
-[English](README.md)
+<h2 align="center"><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh">▶ 現在就去打一句</a></h2>
 
-一台沒有鍵盤的中文打字機。打一句話，看機器在 2,160 顆各不相同的鉛字裡把每個字找出來、夾起、上墨、打在信紙上；傳給一個朋友，或貼到公開牆。介面有中文和英文，打的字一律是中文。
+<p align="center">免費・不用下載・不用註冊・手機就能玩<br><a href="README.md">English</a></p>
 
-## 功能
+<br>
 
-- **傳給朋友**：連結看不出內容，朋友打開才由機器打給他看，看完就能換他打。字寫在網址 `#` 後面，瀏覽器不會把這一段送到伺服器。這是編碼，不是加密。
-- **計數**：來過幾人、一共打了幾個字。「人」是以瀏覽器計算，同一個人換手機會算兩次。
-- **公開牆**：只有自己按「貼到公開牆」的才會公開，隨時可以收回。只收中文字，最多 12 個。
-- **英文介面**：依瀏覽器語言自動選，右上角可以切換。不會中文的人可以輸入 `moon`、`miss you` 找出中文字；打完會看到拼音和意思。
-- **十句開場**：寫在 `drizzle/0001_opening.sql`，標示為「開場白」，不算進人數和字數。
+## 有人打了一句話給你
 
-## 用 ChatGPT 的 Sites 部署
+<p align="center"><b><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh#w=5b6I6auY6IiI5L2g6bue6ZaL">✉️ 點開，看它一個字、一個字打出來 →</a></b></p>
 
-把這個 repo（或壓縮檔）交給它，貼上這段話：
+點完你就懂了。說明書可以不用往下看。
 
-> 請用 Sites 部署這個專案。先讀 AGENTS.md，照原樣部署，不要重新設計。需要一個 D1 資料庫，綁定名稱 DB，並套用 drizzle 資料夾裡的遷移。存取權設為公開，不需登入。部署後照 AGENTS.md 的「After deploying, check」逐項確認。
+<br>
 
-然後在 Sites 的設定裡新增一個 secret：`OWNER_KEY`，值是你自己想的一長串密碼。
+## 還想看？那就說來話長
 
-## 站主要做的事
+手機打字，一秒可以打好幾個字。太快了，快到「新年快樂」可以一次貼給六十個人。
 
-- **追蹤連結**：在 `src/page/site.ts` 的 `FOLLOW`，要換就改那裡。
-- **管理公開牆**：打開 `網址/#owner`，輸入 `OWNER_KEY`，每一句下面會多一顆「拿下來」。三個不同的人檢舉同一句，會先自動隱藏，在這裡可以看到並決定要不要放回去。
-- **多擋一些詞**：設定 `BLOCKED`，用逗號分隔。內建的清單在 `src/worker/rules.ts`，只能擋掉一部分，還是要偶爾看一下。
-- **改開場白**：上線前改 `drizzle/0001_opening.sql`；上線後要另外新增一個遷移檔。
+這台機器剛好相反。
 
-## 在自己的電腦上看
+**它沒有鍵盤。** 字盤裡躺著 2,160 顆鉛字，每一顆都不一樣。你給它一句話，它就真的一顆一顆去找：找到了，夾起來，滾過墨，打在信紙上，再把那顆字好好放回原位。
 
-需要 Node 22.19 以上。
+然後，去找下一個字。
 
-```
-npm ci
-npm run dev
-```
+<p align="center">
+  <a href="media/film.mp4"><img src="media/film.webp" alt="短片：夾子伸進滿滿的鉛字裡，夾起一顆，打在信紙上；最後整盤鉛字像海浪一樣起伏，站起來排成「見字如面」" width="320"></a><br>
+  <sub><a href="media/film.mp4">▶ 看有聲音的版本（20 秒）</a></sub>
+</p>
 
-## 檔案
+慢，但對方看得出來，這句話是打給他的。
 
-| 位置 | 內容 |
+<br>
+
+## 怎麼玩
+
+<a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh"><img src="media/steps-zh.jpg" alt="四個步驟：打一句、看它找字、傳給他、逛逛別人打了什麼" width="100%"></a>
+
+<br>
+
+## 不知道要打什麼？
+
+點一句，看機器打給你看。喜歡就直接傳出去。
+
+| 給誰 | 打什麼 |
 | --- | --- |
-| `src/page/` | 頁面。兩種語言的字都在 `tongue.ts`，中文詞句的拼音和英文在 `words.ts` |
-| `src/worker/` | 伺服器與規則 |
-| `src/machine/` | 打字機的 3D 模型，照 `public/drawing.svg` 做的 |
-| `drizzle/` | 資料庫 |
-| `tests/` | `npm test`；`tests/browser/flows.mjs` 是在瀏覽器裡走完整個流程 |
+| 還在加班的那個人 | [早點回家](https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh#w=5pep6bue5Zue5a62) |
+| 很久沒聯絡的那個人 | [好久不見](https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh#w=5aW95LmF5LiN6KaL) |
+| 你一直沒跟他道歉的那個人 | [對不起](https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh#w=5bCN5LiN6LW3) |
+| 你以為他知道，其實他不知道的那個人 | [謝謝你一直都在](https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh#w=6Kyd6Kyd5L2g5LiA55u06YO95Zyo) |
+| 今年的自己 | [新年新希望](https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh#w=5paw5bm05paw5biM5pyb) |
 
-伺服器只存：瀏覽器代號和網址來源的雜湊（來源的只用來限制次數，滿一小時後，下次有人寫入時就刪掉）、總字數、公開牆上的字、檢舉。
+<br>
 
-字型與資料的授權見 [LICENSES.md](LICENSES.md)。
+## 字，還會自己站起來
+
+除了打在信紙上，也可以讓整盤鉛字一起動：先像海浪一樣起伏，然後該站起來的，一顆一顆站起來。
+
+<p align="center"><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh#w=5oOz5L2g&m=sea"><img src="media/tray.jpg" alt="兩千多顆鉛字像海浪一樣起伏" width="520"></a><br><sub><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh#w=5oOz5L2g&m=sea">▶ 看「想你」站起來</a></sub></p>
+
+<br>
+
+## 這種打字機，以前真的有
+
+中文有幾萬個字，做不成鍵盤。所以老式中文打字機就不用鍵盤：兩千多顆鉛字躺在字盤裡，打字的人憑記憶移動字盤，找到那一顆，壓下桿子，打出一個字。一封信，就是這樣找出來的。
+
+我們先畫好設計圖，再照著圖把它做出來。圖紙裡的每一條線，後來都變成了金屬。
+
+<p align="center"><a href="public/drawing.svg"><img src="media/drawing-and-machine.jpg" alt="左半邊是做好的打字機，右半邊是它的設計圖" width="520"></a><br><sub><a href="public/drawing.svg">看完整的設計圖</a></sub></p>
+
+（老實說：沒有鍵盤的字盤是歷史，字會自己站起來是我們想像的。）
+
+<br>
+
+## 你可能會想問
+
+**要錢嗎？** 不用，也不用留資料。
+
+**我傳的話，別人看得到嗎？** 看不到。那句話只寫在你傳出去的連結裡，我們不會存。拿到連結的人才讀得到。
+
+**「看看大家打了什麼」是什麼？** 一面公開的牆。只有你自己按「貼到公開牆」的才會上去，隨時可以收回。
+
+**我朋友不會中文？** 右上角切成英文。他輸入 `moon`，機器會幫他找到「月」，還會告訴他怎麼唸。
+
+<br>
+
+<h2 align="center"><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh">你有一句話，想打給誰？</a></h2>
+
+<p align="center">喜歡的話，右上角幫我們點一顆 ⭐，讓更多人看到它。<br>
+<a href="https://www.threads.com/@memoryyoyoyo">在 Threads 追蹤</a>　・　<a href="docs/technical.zh-TW.md">會寫程式？技術說明在這裡</a>　・　<a href="LICENSES.md">字型與資料的授權</a></p>

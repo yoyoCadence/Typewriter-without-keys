@@ -6,14 +6,15 @@ import {Stage, type Act} from '../machine/stage';
 import {fullTray} from '../machine/type';
 import {MOST, STANDS, hangs, writes, type How, type Hung, type Totals} from '../shared';
 import {letterIn, linkTo, type Letter} from './link';
-import {FOLLOW} from './site';
+import {offered} from './season';
+import {CODE, FOLLOW} from './site';
 import {SAY, ago, first, type Tongue} from './tongue';
 import * as server from './wall';
 
 type State = 'write' | 'wait' | 'play' | 'done' | 'wall' | 'about';
 /** Whose line it is that the machine types. */
 type Whose = 'own' | 'friend' | 'wall';
-const OWN = '見字如面', TRIES = ['早點回家', '等你回信', '生日快樂', '好久不見'], el = <T extends HTMLElement = HTMLButtonElement>(id: string): T => document.getElementById(id) as T, put = (on: Element, text: string): void => {if (on.textContent !== text) on.textContent = text;};
+const OWN = '見字如面', el = <T extends HTMLElement = HTMLButtonElement>(id: string): T => document.getElementById(id) as T, put = (on: Element, text: string): void => {if (on.textContent !== text) on.textContent = text;};
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] => {const e = document.createElement(tag); e.append(...inside); return e;}, button = (press: () => void, ...inside: (Node | string)[]): HTMLButtonElement => {const b = make('button', ...inside); b.type = 'button'; b.onclick = press; return b;};
 const head = el('head'), cells = el('cells'), means = el('means'), field = el<HTMLInputElement>('words'), finds = el('finds'), slips = el('slips');
 /** A longer text goes a little faster, or nobody would wait for it. */
@@ -39,6 +40,7 @@ function dress(): void {
   const {words} = letter, up = hung(), hang = el('hang'); put(el('next'), whose === 'own' ? S.send : S.turn); put(el('other'), whose === 'own' ? S.change : whose === 'friend' ? S.pass : S.next); hang.hidden = whose !== 'own' || !hangs(words) || !totals.visitors; put(hang, up ? S.unhang : S.hang);
   const object = el('object'); object.hidden = state !== 'done' || whose !== 'wall' || !hungAs; if (hungAs) put(object, server.isOwner() ? hungAs.hidden ? S.put : S.take : up ? S.unhang : S.report);
   const follow = el<HTMLAnchorElement>('follow'); if (FOLLOW) {follow.hidden = false; follow.href = (FOLLOW as {url: string}).url; put(follow, S.follow((FOLLOW as {name: string}).name));}
+  const star = el<HTMLAnchorElement>('star'); if (CODE) {star.hidden = false; star.href = CODE; put(star, S.star);}
   tries(); look(); explain(); if (state === 'wall') for (const li of slips.children) (li as HTMLElement & {again?: () => void}).again?.();
 }
 /** Which letter on the wall is this one, if this browser hung it. */
@@ -85,7 +87,7 @@ function look(): void {
   finds.replaceChildren(...found.map((g) => button(() => pick(g.words), make('span', make('b', g.words), ` ${g.pinyin}`, make('small', g.english))))); if (q && !found.length) say(() => S.none(q)); else if (q) say(() => S.pick);
 }
 let tray: Set<string> | null = null;
-function tries(): void {const words = know ? know.LINES.slice(0, 6) : TRIES.map((t) => [t, '', ''] as const); if (el('tries').dataset.in === tongue && el('tries').childElementCount === words.length) return; el('tries').dataset.in = tongue; el('tries').replaceChildren(...words.map(([w, , english]) => button(() => send2machine(w), english ? make('span', english, make('small', w)) : w)));}
+function tries(): void {const words = offered(new Date(), tongue).map((t) => know?.LINES.find(([w]) => w === t) ?? [t, '', ''] as const); const as = `${tongue}${know ? ' explained' : ''}`; if (el('tries').dataset.in === as) return; el('tries').dataset.in = as; el('tries').replaceChildren(...words.map(([w, , english]) => button(() => send2machine(w), english ? make('span', english, make('small', w)) : w)));}
 function send2machine(typed: string): void {
   const q = typed === field.value ? asked() : ''; if (q) {const [best] = finds.children; if (best) (best as HTMLButtonElement).click(); return;}
   const words = writes(typed || OWN, how); if (words) {field.value = words; server.keep.set('words', words); void play({words, how}, 'own'); void server.typed([...words].length).then((t) => {totals = {...totals, ...t};}, () => undefined); return;}
