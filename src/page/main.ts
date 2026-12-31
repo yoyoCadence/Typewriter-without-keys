@@ -2,7 +2,7 @@
 import type {LibraryModel} from '../machine/kit';
 import type {Act, Stage} from '../machine/stage';
 import {fullTray, type Tray} from '../machine/type';
-import {MOST, STANDS, address, bare, hangs, postIn, writes, type How, type Hung, type Posts, type Totals} from '../shared';
+import {MOST, STANDS, address, bare, hangs, postIn, shareIn, writes, type How, type Hung, type Posts, type Totals} from '../shared';
 import {letterIn, linkTo, type Letter} from './link';
 import {offered, wishing} from './season';
 import {CODE, FOLLOW} from './site';
@@ -18,7 +18,7 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, ...inside: (Node | 
 const head = el('head'), cells = el('cells'), means = el('means'), field = el<HTMLInputElement>('words'), finds = el('finds'), slips = el('slips'), sure = el<HTMLDialogElement>('sure');
 /** The two posts of the owner's: which, its field, what is said of it, and on what. */
 const SPOTS = [['post', 'atThreads', 'nowThreads', 'Threads'], ['postX', 'atX', 'nowX', 'X']] as const; let led: Posts['at'] = {};
-/** Whether somebody comes from Threads or from X. The button that tells the world leads back there, and to Threads if nothing tells. */
+/** Whether somebody comes from Threads or from X: the button that tells the world leads back there. If nothing tells, there is a button for each. */
 const from = origin();
 /** A longer text goes a little faster, or nobody would wait for it. */
 const acts = (count: number): Act[] => [{id: 'type', seconds: count <= 4 ? count * 5 : Math.min(count * 3.4, 36 + count / 2)}, {id: 'sea', seconds: 9}, {id: 'lamp', seconds: 2}];
@@ -53,9 +53,12 @@ function dress(): void {
   const {visitors, number, characters} = totals; el('count').hidden = !visitors || !(state === 'write' || state === 'wall'); put(el('count'), state === 'wall' ? S.crowd(visitors, characters) : S.count(number, characters));
   el('about').querySelectorAll('p').forEach((p, i) => {if (S.story[i]) put(p, S.story[i]);});
   const {words} = letter, up = hung(); put(el('next'), whose === 'own' ? S.send : S.turn); put(el('other'), whose === 'own' ? S.change : whose === 'friend' ? S.pass : S.next);
-  const post = el<HTMLAnchorElement>('post'), onto = from ?? 'threads', x = onto === 'x'; post.hidden = whose !== 'own'; put(post, S.world(year)); post.title = x ? 'X' : 'Threads'; post.href = (x ? onX : onThreads)(`${S.posts(words, year, !!(x ? totals.postX : totals.post))}\n${linkTo(location.href, letter, onto)}`, totals);
+  const ask = whose === 'own' && !from; el('loud').hidden = el('postX').hidden = !ask; el('after').toggleAttribute('data-ask', ask); el('post').hidden = whose !== 'own'; put(el('loud'), S.world(year));
+  for (const [id, onto] of [['post', from ?? 'threads'], ['postX', 'x']] as const) {
+    const a = el<HTMLAnchorElement>(id), x = onto === 'x', name = x ? 'X' : 'Threads'; put(a, ask ? name : S.world(year)); a.title = name; a.href = (x ? onX : onThreads)(`${S.posts(words, year, !!(x ? totals.postX : totals.post))}\n${linkTo(location.href, letter, onto)}`, totals);
+  }
   el('next').classList.toggle('main', whose !== 'own');
-  el('place').hidden = !server.isOwner(); el('placeOff').hidden = !led.post && !led.postX; for (const [on, at, now] of SPOTS) {const a = el<HTMLAnchorElement>(now), to = led[on]; el<HTMLInputElement>(at).placeholder = S.place; put(a, S.led(!!to)); if (to) a.href = to; else a.removeAttribute('href');}
+  el('place').hidden = !server.isOwner(); el('back').classList.toggle('main', !(server.isOwner() && state === 'wall')); el('placeOff').hidden = !led.post && !led.postX; for (const [on, at, now] of SPOTS) {const a = el<HTMLAnchorElement>(now), to = led[on]; el<HTMLInputElement>(at).placeholder = S.place; put(a, S.led(!!to)); if (to) a.href = to; else a.removeAttribute('href');}
   const seal = el('seal'); seal.hidden = whose !== 'own' || !year || !totals.visitors || !writes(words, 'type'); put(seal, server.sealedBefore(words) ? S.unseal : S.seal); el<HTMLInputElement>('email').placeholder = el<HTMLInputElement>('email').ariaLabel = S.email;
   const object = el('object'); object.hidden = state !== 'done' || whose !== 'wall' || !hungAs; if (hungAs) put(object, server.isOwner() ? hungAs.hidden ? S.put : S.take : up ? S.unhang : S.report);
   const follow = el<HTMLAnchorElement>('follow'); if (FOLLOW) {follow.hidden = false; follow.href = (FOLLOW as {url: string}).url; put(follow, S.follow((FOLLOW as {name: string}).name));}
@@ -120,7 +123,7 @@ function send2machine(typed: string): void {
 /** The address goes back to the bare page, so that whoever types in turn does not find the old letter there again. */
 function turn(): void {job++; if (whose !== 'own') field.value = ''; whose = 'own'; hungAs = null; choose('type'); history.replaceState(null, '', '/'); show('write'); if (matchMedia('(pointer: fine)').matches) field.focus();}
 async function send(): Promise<void> {
-  const url = linkTo(location.href, letter, from), data = {title: S.share.title, text: whose === 'own' ? S.share.own : S.share.other, url};
+  const url = linkTo(location.href, letter), data = {title: S.share.title, text: whose === 'own' ? S.share.own : S.share.other, url};
   if (matchMedia('(pointer: coarse)').matches && navigator.share) {try {await navigator.share(data); say(() => S.sent); return;} catch (error) {if ((error as Error).name === 'AbortError') return;}} // On a computer a copied link is what people expect
   try {await navigator.clipboard.writeText(url); say(() => S.copied);} catch {window.prompt(S.copy, url);}
 }
@@ -142,6 +145,7 @@ async function pass(): Promise<void> {
   line.dataset.in = some.join(); line.replaceChildren(...[...some, ...some].map((words) => make('i', words))); line.style.animationDuration = `${some.join('').length * 0.42 + some.length * 0.9}s`; el('passing').hidden = false;
 }
 async function visitWall(more = false): Promise<void> {
+  if (server.isOwner()) history.replaceState(null, '', '/#owner'); // A phone loads the page again when one comes back from another app: then it asks for the key, and does not begin with an empty sheet
   if (!more) {job++; oldest = 0; there.clear(); slips.replaceChildren(); el('older').hidden = true; show('wall');} const mine = job;
   try {
     let fresh = 0, w; do {w = await server.wall(oldest); if (mine !== job) return; const next = others(w.letters, there); fresh += next.length; slips.append(...next.map(slip)); oldest = w.letters.at(-1)?.id ?? 0;} while (w.more && fresh < 6); // A page can be the same line over and over
@@ -155,7 +159,7 @@ async function speak(next: Tongue): Promise<void> {
 el<HTMLFormElement>('form').onsubmit = (e) => {e.preventDefault(); send2machine(field.value);}; field.oninput = (e) => {field.toggleAttribute('data-long', [...field.value].length > 9); if (!(e as InputEvent).isComposing) {quiet(); look();}}; field.addEventListener('compositionend', look);
 el('type').onclick = () => choose('type'); el('sea').onclick = () => choose('sea'); el('home').onclick = el('back').onclick = turn; el('see').onclick = () => void visitWall(); el('older').onclick = () => void visitWall(true); el('tell').onclick = () => {job++; show('about');};
 el('tongue').onclick = () => {const next = tongue === 'zh' ? 'en' : 'zh'; server.keep.set('tongue', next); void speak(next);};
-el('skip').onclick = () => sure.showModal(); el('stay').onclick = () => sure.close(); el('post').onclick = () => {if (letter.words !== refused) savePicture(letter.words);}; el('leap').onclick = () => {sure.close(); stage?.leap(); watch();}; el('again').onclick = () => void play(letter, whose, hungAs); el('next').onclick = () => whose === 'own' ? void send() : turn();
+el('skip').onclick = () => sure.showModal(); el('stay').onclick = () => sure.close(); el('post').onclick = el('postX').onclick = () => {if (letter.words !== refused) savePicture(letter.words);}; el('leap').onclick = () => {sure.close(); stage?.leap(); watch();}; el('again').onclick = () => void play(letter, whose, hungAs); el('next').onclick = () => whose === 'own' ? void send() : turn();
 el('other').onclick = () => {if (whose === 'friend') void send(); else if (whose === 'wall') void visitWall(); else {show('write'); if (matchMedia('(pointer: fine)').matches) {field.focus(); field.select();}}};
 el('seal').onclick = () => {const {words} = letter; if (server.sealedBefore(words)) void ask(el('seal'), () => server.unseal(words), () => S.unsealed); else {show('seal'); if (matchMedia('(pointer: fine)').matches) el('email').focus();}};
 el('notNow').onclick = () => {show('done');};
@@ -164,7 +168,7 @@ el<HTMLFormElement>('capsule').onsubmit = (e) => {
   void ask(el('sealGo'), async () => {await server.seal(words, typed, tongue); show('done');}, () => S.sealed(year));
 };
 el<HTMLFormElement>('place').onsubmit = (e) => {
-  e.preventDefault(); const [post, postX] = SPOTS.map(([, at]) => el<HTMLInputElement>(at).value.trim()), wrong = SPOTS.find(([on], i) => {const said = [post, postX][i]; return said && postIn(said)?.on !== on;});
+  e.preventDefault(); const [post, postX] = SPOTS.map(([, at]) => el<HTMLInputElement>(at).value.trim()), wrong = SPOTS.find(([on], i) => {const said = [post, postX][i]; return said && postIn(said)?.on !== on && !(on === 'post' && shareIn(said));});
   if (wrong) {say(() => S.notThere(wrong[3])); el(wrong[1]).focus(); return;} place(post, postX);
 }; el('placeOff').onclick = () => place('', '');
 el('object').onclick = () => {const l = hungAs!, up = hung(); void ask(el('object'), async () => {if (server.isOwner()) {await (l.hidden ? server.show(l.id) : server.take(l.id)); l.hidden = !l.hidden;} else if (up) {await server.take(up); hungAs = null; void pass();} else {await server.report(l.id); hungAs = null;}}, () => server.isOwner() ? l.hidden ? S.taken : S.putBack : up ? S.unhung : S.reported);};
@@ -173,7 +177,7 @@ setInterval(watch, 100);
 /** Begins with what the address says: a friend's letter, the owner's key, or an empty sheet. */
 async function begin(): Promise<void> {
   const sent = letterIn(location.href); field.value = sent ? '' : server.keep.get('words') ?? ''; if (sent) {void play(sent, 'friend'); return;} show('write');
-  if (location.hash === '#owner') {const key = window.prompt(S.key); history.replaceState(null, '', '/'); if (key) try {leads(await server.own(key)); void visitWall();} catch (error) {fault(error);}}
+  if (location.hash === '#owner') {const key = window.prompt(S.key), no = () => history.replaceState(null, '', '/'); if (key) try {leads(await server.own(key)); void visitWall();} catch (error) {no(); fault(error);} else no();}
 }
 void speak(tongue).then(begin); window.addEventListener('hashchange', () => {if (location.hash.length > 1) void begin();});
 void server.visit().then((t) => {totals = t; if (state === 'write' && !spoken()) quiet(); dress();}, () => undefined); void pass();

@@ -100,7 +100,7 @@ Before there was a machine there was a drawing. Every line on it became metal.
 
 **Can others read what I type?** Yes. Every Chinese line goes up on the public wall, “See what others typed”, without your name. To take yours back, tap it on the wall and choose “Take off the wall”. If something is only for one person's eyes, do not type it here.
 
-**What does “Tell the world” do?** If you came from X it opens X; if you came from Threads, or we cannot tell, it opens Threads. Your line and its link are written there already. You look at it and post it yourself; we cannot post for you. On Android and on a computer it also downloads a picture of your line on a sheet of paper, to put with it if you like. An iPhone does not let a page save photos, so there it does not. In private chats like LINE or WhatsApp the link does not give it away: your friend has to open it.
+**What does “Tell the world” do?** If you came from X it opens X; if you came from Threads it opens Threads. If we cannot tell, for example because a friend sent you the link, there is a button for each. Your line and its link are written there already. You look at it and post it yourself; we cannot post for you. On Android and on a computer it also downloads a picture of your line on a sheet of paper, to put with it if you like. An iPhone does not let a page save photos, so there it does not. In private chats like LINE or WhatsApp the link does not give it away: your friend has to open it.
 
 **What is “Send it back to me”?** From 20 December to the end of January you can leave an email address with your line. We send it to you once in June and once in December. The address is only for these two letters and is deleted afterwards; on the public wall others see no more than `j•••@g•••`.
 

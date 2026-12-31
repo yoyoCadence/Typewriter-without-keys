@@ -4,9 +4,10 @@
  * kept with their address, and only the owner gets to see that.
  */
 import type {D1Database} from '@cloudflare/workers-types';
-import {MOST, address, bare, hangs, postIn, unpack, writes, yearFor, type Capsule, type How, type Hung, type Posts, type Totals, type Wall} from '../shared';
+import {MOST, address, bare, hangs, postIn, shareIn, unpack, writes, yearFor, type Capsule, type How, type Hung, type Posts, type Totals, type Wall} from '../shared';
 import {picture} from './picture';
 import {OBJECTIONS, OFTEN, SEALS, blocked, covered} from './rules';
+import {follow} from './share';
 
 export interface Env {
   DB?: D1Database;
@@ -75,7 +76,8 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   if ((method === 'GET' || method === 'POST') && path === '/post') { // Under which posts on Threads and X people are led to put their lines; where there is none, they write one of their own
     if (!owner) throw new No(403, 'owner');
     if (method === 'POST') { // Both at once, and an empty one is taken away
-      const b = await body(request), posts = (['post', 'postX'] as const).flatMap((on) => {const said = b[on]; if (typeof said !== 'string') throw new No(400, 'post'); if (!said.trim()) return []; const p = postIn(said); if (p?.on !== on) throw new No(400, 'post'); return [p];});
+      const b = await body(request), short = typeof b.post === 'string' && shareIn(b.post) ? await follow(b.post) : undefined; if (short === null) throw new No(400, 'share');
+      const posts = (['post', 'postX'] as const).flatMap((on) => {const said = b[on]; if (typeof said !== 'string') throw new No(400, 'post'); if (!said.trim()) return []; const p = (on === 'post' && short) || postIn(said); if (p?.on !== on) throw new No(400, 'post'); return [p];});
       await db.batch([db.prepare("DELETE FROM secrets WHERE name IN ('post', 'postX', 'postAt', 'postXAt')"), ...posts.flatMap((p) => [[p.on, p.id], [`${p.on}At`, p.at]]).map(([name, value]) => db.prepare('INSERT INTO secrets (name, value) VALUES (?1, ?2)').bind(name, value))]);
     }
     const t = await totals(db), {results} = await db.prepare("SELECT name, value FROM secrets WHERE name IN ('postAt', 'postXAt')").all<{name: string; value: string}>();
