@@ -4,11 +4,12 @@ import test from 'node:test';
 import {find, read, says, sounds, LINES} from '../src/page/meaning';
 import {letterIn, linkTo} from '../src/page/link';
 import {FOLLOW} from '../src/page/site';
+import {post, sentences} from '../src/page/posts';
 import {offered, wishing} from '../src/page/season';
 import {SAY, ago, first} from '../src/page/tongue';
 import {WORDS} from '../src/page/words';
 import {cameFrom, onThreads, onX, pictureAt} from '../src/page/world';
-import {MOST, STANDS, hangs, pack, postIn, writes} from '../src/shared';
+import {MOST, STANDS, hangs, pack, postIn, shareIn, writes} from '../src/shared';
 import {TRAY} from '../src/machine/type/tray';
 
 const PAGE = 'https://jianzi.example/', tray = new Set(TRAY.join('')), page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -23,16 +24,26 @@ test('the owner\'s posts are known by any address that Threads and X give for th
   for (const a of ['https://x.com/some_body/status/2006012345678901234', ' https://twitter.com/a/status/2006012345678901234?s=46&t=abc ', 'https://mobile.x.com/a/status/2006012345678901234/photo/1', 'x.com/i/status/2006012345678901234', 'https://x.com/i/web/status/2006012345678901234']) {const {at, ...p} = postIn(a)!; assert.deepEqual(p, {on: 'postX', id: '2006012345678901234'}, a); assert.match(at, /^https:\/\/[\w.]+\/[\w/]+\/status\/2006012345678901234$|^https:\/\/x\.com\/i\/status\/2006012345678901234$/);}
   for (const no of ['', 'https://www.threads.com/@a', 'https://evil.example/https://threads.com/@a/post/DKx1abc', 'https://threads.com.evil.example/@a/post/DKx1abc', 'javascript:alert(1)', 'https://x.com/a', 'https://x.com/a/status/abcdefgh', 'https://x.com.evil.example/a/status/2006012345678901234', 'https://evilx.com/a/status/2006012345678901234']) assert.equal(postIn(no), null, no);
 });
+test('the short address that the Threads app shares is known, but is no post', () => {
+  for (const a of ['https://www.threads.com/share/IeZngA5UI', ' threads.net/share/IeZngA5UI/?igsh=1 ']) {assert.equal(shareIn(a), 'https://www.threads.com/share/IeZngA5UI', a); assert.equal(postIn(a), null);} for (const no of ['', 'https://www.threads.com/share/', 'https://threads.com.evil.example/share/IeZngA5UI', 'http://www.threads.com/share/IeZngA5UI', 'https://x.com/share/IeZngA5UI', 'https://www.threads.com/@a/post/DKx-1_abcDE']) assert.equal(shareIn(no), null, no);
+});
+test('there are many sentences to post with a wish, no two alike, and what they say of studies is what was found', () => {
+  for (const tongue of ['zh', 'en'] as const) {
+    const all = sentences(tongue, 2027), more = sentences(tongue, null); assert.ok(all.length >= 30 && more.length >= 8); assert.equal(new Set([...all, ...more]).size, all.length + more.length); assert.equal(new Set(all.map((s) => s.split('\n')[0])).size, all.length); assert.ok(!/聽說|保證|undefined|\$\{|\d%/.test(all.join())); assert.ok(!/20\d\d/.test(more.join()));
+    assert.deepEqual([0, 0.5, 0.999999, 1].map((d) => post('平安', tongue, 2027, d).split('\n').slice(1).join('\n')), [all[0], all[Math.floor(all.length / 2)], all.at(-1), all.at(-1)]);
+    assert.match(post('平安', tongue, 2027, 0, true), tongue === 'zh' ? /^「平安」\n2027，我一定要實現！\n/ : /^「平安」\nI will make it happen in 2027!\n/); assert.equal(post('平安', tongue, null, 0, true), post('平安', tongue, null, 0));
+  }
+});
 test('Threads and X open with the line, its meaning and its link in the text, under the owner\'s post if there is one', () => {
   const says = (address: string) => {const u = new URL(address); return [u.origin + u.pathname, Object.fromEntries(u.searchParams)];}, link = linkTo(PAGE, {words: '身體健康！', how: 'type'});
-  for (const S of [SAY.zh, SAY.en]) for (const year of [2027, null]) for (const reply of [false, true]) {
-    const text = `${S.posts('字'.repeat(MOST), year, reply)}\n${link}`; assert.ok(text.includes(`「${'字'.repeat(MOST)}」`)); const weight = [...text.replace(link, 'u'.repeat(23))].reduce((n, c) => n + (c.charCodeAt(0) < 0x1100 ? 1 : 2), 0); assert.ok(weight <= 280, `X takes no more than 280: ${weight}`); if (reply) assert.ok(text.startsWith('「'), 'in a list of replies the line itself comes first');
+  for (const tongue of ['zh', 'en'] as const) for (const year of [2027, null]) for (const vow of [false, true]) for (let i = 0, all = sentences(tongue, year).length; i < all; i++) {
+    const text = `${post('字'.repeat(MOST), tongue, year, i / all, vow)}\n${link}`; assert.ok(text.includes(`「${'字'.repeat(MOST)}」`)); const weight = [...text.replace(link, 'u'.repeat(23))].reduce((n, c) => n + (c.charCodeAt(0) < 0x1100 ? 1 : 2), 0); assert.ok(weight <= 280, `X takes no more than 280: ${weight}`); assert.ok(text.startsWith('「'), 'in a list of replies the line itself comes first');
     assert.deepEqual(says(onThreads(text, {visitors: 1, characters: 1})), ['https://www.threads.com/intent/post', {text}]); assert.deepEqual(says(onThreads(text, {visitors: 1, characters: 1, post: 'DKx1abcDE', postX: '200601234567'})), ['https://www.threads.com/intent/post', {text, reply_post_shortcode: 'DKx1abcDE'}]);
     assert.deepEqual(says(onX(text, {visitors: 1, characters: 1, post: 'DKx1abcDE'})), ['https://x.com/intent/tweet', {text}]); assert.deepEqual(says(onX(text, {visitors: 1, characters: 1, postX: '200601234567'})), ['https://x.com/intent/tweet', {text, in_reply_to: '200601234567'}]);
   }
   assert.equal(pictureAt('身體健康！'), `/w/${pack('身體健康！')}.png`); assert.equal(pictureAt('打我0912345678'), null);
 });
-test('whoever comes from X is led back to X, whoever comes from Threads to Threads, and a friend to where the sender came from', () => {
+test('whoever comes from X is led back to X, whoever comes from Threads to Threads, and a friend\'s link tells nothing of it', () => {
   const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', from = (address = PAGE, kept: string | null = null, referrer = '', agent = SAFARI) => cameFrom(address, kept, referrer, agent);
   for (const r of ['https://t.co/', 'https://x.com/', 'https://mobile.twitter.com/a', 'android-app://com.twitter.android/']) assert.equal(from(PAGE, null, r), 'x', r); for (const r of ['https://www.threads.com/', 'https://l.threads.com/?u=x', 'https://threads.net/@a', 'android-app://com.instagram.barcelona']) assert.equal(from(PAGE, null, r), 'threads', r);
   for (const r of ['', 'https://jianzi.example/', 'https://www.google.com/', 'https://netflix.com/', 'https://x.com.evil.example/', 'https://notthreads.com/', 'about:client']) assert.equal(from(PAGE, null, r), null, r); assert.equal(from(PAGE, null, '', `${SAFARI} Barcelona 390.0.0`), 'threads'); assert.equal(from(PAGE, null, '', `${SAFARI} Twitter for iPhone/11.1`), 'x'); assert.equal(from(PAGE, null, '', 'TwitterAndroid'), 'x');

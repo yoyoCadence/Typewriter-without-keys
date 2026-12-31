@@ -30,6 +30,8 @@ export function postIn(address: string): {on: 'post' | 'postX'; id: string; at: 
   const at = address.trim(), threads = /^(?:https:\/\/)?(?:www\.)?threads\.(?:com|net)\/(?:@[\w.]+\/post|t)\/([\w-]{5,40})(?:[/?#]|$)/.exec(at), x = /^(?:https:\/\/)?(?:(?:www|mobile)\.)?(?:x|twitter)\.com\/(?:i\/web|i|\w{1,20})\/status\/(\d{5,25})(?:[/?#]|$)/.exec(at);
   const found = threads ?? x; return found && {on: threads ? 'post' : 'postX', id: found[1], at: `https://${found[0].replace(/^https:\/\//, '').replace(/[/?#]$/, '')}`};
 }
+/** The short address that the Threads app gives for sharing, or null. Which post it leads to only Threads knows. */
+export const shareIn = (address: string): string | null => {const id = /^(?:https:\/\/)?(?:www\.)?threads\.(?:com|net)\/share\/([\w-]{5,40})(?:[/?#]|$)/.exec(address.trim())?.[1]; return id ? `https://www.threads.com/share/${id}` : null;};
 /** What only the owner sees: the whole addresses of these posts. */
 export interface Posts extends Totals {at: {post?: string; postX?: string}}
 /** The year that a wish made now is for: in the last days of December already the next one. */

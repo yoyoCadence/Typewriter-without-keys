@@ -7,7 +7,7 @@ import type {Place} from './world';
 
 export interface Letter {words: string; how: How}
 
-/** With where it is put, or where its sender came from, so that whoever opens it is led back there. */
+/** With where it is put, so that whoever opens it there is led back there. A link for a friend says nothing of it: who sends it uses X, and the friend may not. */
 export function linkTo(page: string, {words, how}: Letter, from: Place | null = null): string {
   const {origin} = new URL(page), sea = how === 'sea' ? 'm=sea' : '', at = from ? `from=${from}` : '', ask = (...q: string[]) => q.some(Boolean) ? `?${q.filter(Boolean).join('&')}` : '';
   return hangs(words) ? `${origin}/w/${pack(words)}${ask(sea, at)}` : `${origin}/${ask(at)}#w=${pack(words)}${sea && `&${sea}`}`;

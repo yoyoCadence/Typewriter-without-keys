@@ -23,7 +23,8 @@ export class Stage {
   constructor(private mount: HTMLElement) {
     const r = this.renderer = new THREE.WebGLRenderer({antialias: true}); r.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1)); r.domElement.style.cssText = 'position:absolute;inset:0;display:block'; mount.prepend(r.domElement);
     const room = this.room = furnish(r); this.scene = room.scene; this.scene.background = room.backdrop; this.scene.add(this.turntable);
-    this.controls = new OrbitControls(this.camera, mount); this.controls.enableDamping = true; this.controls.enablePan = false; this.controls.maxPolarAngle = Math.PI * 0.52; this.controls.addEventListener('start', () => {this.spin = false;});
+    // On the picture alone, not on all that stands there: while it is turned it takes every move of the mouse, and the buttons over it would never be pressed
+    this.controls = new OrbitControls(this.camera, r.domElement); this.controls.enableDamping = true; this.controls.enablePan = false; this.controls.maxPolarAngle = Math.PI * 0.52; this.controls.addEventListener('start', () => {this.spin = false;});
     this.timer.connect(document); new ResizeObserver(() => this.resize()).observe(mount); this.resize(); this.draw();
   }
   /** What stood here before goes when the new one has been drawn once: they share their programs, which would otherwise be made anew. */

@@ -1,9 +1,9 @@
 /**
  * Telling a line to everybody, at one press: whoever comes from Threads goes to Threads, whoever comes from X goes to X, without being
- * asked where. Both have a page that opens with a text already written, also as a reply to a post. Neither takes a picture that way,
- * and in a list of replies Threads shows only the text of a link: so the line comes first in the text, and its picture is saved with
- * the same press, for whoever wants to put it there. Not on Apple's phones and tablets: they save a picture only through the menu for
- * sharing, which asks again where to.
+ * asked where. Only if nothing tells where somebody comes from, as with a friend who got a link, is there a button for each. Both have a
+ * page that opens with a text already written, also as a reply to a post. Neither takes a picture that way, and in a list of replies
+ * Threads shows only the text of a link: so the line comes first in the text, and its picture is saved with the same press, for whoever
+ * wants to put it there. Not on Apple's phones and tablets: they save a picture only through the menu for sharing, which asks again.
  */
 import {hangs, pack, type Totals} from '../shared';
 
@@ -12,7 +12,7 @@ const HOSTS: [Place, RegExp][] = [['threads', /(^|\.)(threads\.(com|net)|com\.in
 const known = (all: [Place, RegExp][], what: string): Place | null => all.find(([, by]) => by.test(what))?.[0] ?? null, place = (what: string | null): Place | null => what === 'threads' || what === 'x' ? what : null;
 /**
  * Where somebody comes from: the page or the app that led here, else what the address says, else what was known in this window. Null if
- * nothing tells. The address comes second, for a link made for Threads may be put on X, and a friend who gets it by LINE has nothing else.
+ * nothing tells. The address comes second, for a link made for Threads may be put on X.
  */
 export function cameFrom(address: string, kept: string | null, referrer: string, agent: string): Place | null {
   let host = ''; try {host = new URL(referrer).hostname;} catch {/* Nobody says who led here */}
@@ -25,8 +25,8 @@ export function origin(): Place | null {
 }
 
 const page = (at: string, says: Record<string, string | undefined>): string => `${at}?${Object.entries(says).flatMap(([k, v]) => v ? [`${k}=${encodeURIComponent(v)}`] : []).join('&')}`;
-export const onThreads = (text: string, to: Totals): string => page('https://www.threads.com/intent/post', {text, reply_post_shortcode: to.post});
-export const onX = (text: string, to: Totals): string => page('https://x.com/intent/tweet', {text, in_reply_to: to.postX});
+export const onThreads = (text: string, to: Partial<Totals>): string => page('https://www.threads.com/intent/post', {text, reply_post_shortcode: to.post});
+export const onX = (text: string, to: Partial<Totals>): string => page('https://x.com/intent/tweet', {text, in_reply_to: to.postX});
 
 /** Apple's phones and tablets. The tablets say that they are a Mac. */
 const apple = (): boolean => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
