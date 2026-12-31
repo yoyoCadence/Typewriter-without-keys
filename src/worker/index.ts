@@ -122,8 +122,8 @@ export default {
     }
     const answer = await ASSETS.fetch(packed ? new Request(`${url.origin}/`, {method: request.method}) : request);
     if (!answer.headers.get('content-type')?.startsWith('text/html') || request.method !== 'GET' || answer.status !== 200) return answer;
-    // The picture in a link's preview needs its whole address, which only the server knows
-    const headers = new Headers(answer.headers); headers.delete('content-length'); headers.delete('etag'); const own = words && !CHAT.test(request.headers.get('user-agent') ?? ''), page = (await answer.text()).replaceAll('content="/preview.jpg"', `content="${url.origin}${own ? `/w/${packed}.png` : '/preview.jpg'}"`);
+    // The picture in a link's preview needs its whole address. It stands in the page already, for hosts that give out `/` without asking the server; what comes through here gets the address of this very site, or the picture of the line
+    const headers = new Headers(answer.headers); headers.delete('content-length'); headers.delete('etag'); const own = words && !CHAT.test(request.headers.get('user-agent') ?? ''), page = (await answer.text()).replace(/content="[^"]*\/preview\.jpg"/g, `content="${url.origin}${own ? `/w/${packed}.png` : '/preview.jpg'}"`);
     return new Response(own ? page.replace(/(<meta property="og:title" content=")[^"]*/, `$1「${words}」`).replace(/(<meta property="og:description" content=")[^"]*/, '$1一台沒有鍵盤的中文打字機打的。點開看它怎麼打，再換你打一句。 Typed on a Chinese typewriter without keys. Watch it, then type yours.') : page, {status: 200, headers});
   },
 };
