@@ -18,6 +18,8 @@ Open `/#owner` and give the `OWNER_KEY`. The wall then has a button under each l
 
 “Tell the world” leads straight back to where somebody came from. `src/page/world.ts` looks at the page or the app that led here (the referrer, then the name of the browser inside an app), then at `?from=threads` or `?from=x` in the address, then at what it knew earlier in the same window; if nothing tells, there is a button for Threads and one for X. So put the address with `?from=threads` under your post on Threads, and the one with `?from=x` under your post on X. The links that people post there carry the same mark. A link sent to a friend does not: whoever sends it uses X, and the friend may not.
 
+The sentence that stands ready under a line is drawn at random from `src/page/posts.ts`, anew for each line typed: 36 in Chinese and 31 in English while the page asks for wishes, 8 each for the rest of the year. Add or take away as you like, but each has to be true of anybody who posts it; `npm test` looks for doubles and for any too long for X. The red seal in the picture (`#vow`), there only while the page asks for wishes, opens a new post of one's own, whether or not you have set a post.
+
 ## Run it
 
 Needs Node 22.19 or later.
@@ -36,7 +38,7 @@ It is a Cloudflare Worker with static files and one D1 database bound as `DB`. T
 
 | Path | What |
 | --- | --- |
-| `src/page/` | The page. Every text is in `tongue.ts`, in both languages |
+| `src/page/` | The page. Every text is in `tongue.ts`, in both languages, and the sentences for posts in `posts.ts` |
 | `src/worker/` | The server and its rules |
 | `src/machine/` | The 3D model, made from the drawing in `public/drawing.svg` |
 | `tools/letter.mjs` | Makes `public/letter.bin` and `public/letter-type.bin`, from which the server puts together the pictures for previews |

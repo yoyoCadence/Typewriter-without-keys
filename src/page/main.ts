@@ -4,6 +4,7 @@ import type {Act, Stage} from '../machine/stage';
 import {fullTray, type Tray} from '../machine/type';
 import {MOST, STANDS, address, bare, hangs, postIn, shareIn, writes, type How, type Hung, type Posts, type Totals} from '../shared';
 import {letterIn, linkTo, type Letter} from './link';
+import {post} from './posts';
 import {offered, wishing} from './season';
 import {CODE, FOLLOW} from './site';
 import {SAY, ago, first, type Tongue} from './tongue';
@@ -15,7 +16,7 @@ type State = 'write' | 'wait' | 'play' | 'done' | 'seal' | 'wall' | 'about';
 type Whose = 'own' | 'friend' | 'wall';
 const OWN = '見字如面', el = <T extends HTMLElement = HTMLButtonElement>(id: string): T => document.getElementById(id) as T, put = (on: Element, text: string): void => {if (on.textContent !== text) on.textContent = text;};
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] => {const e = document.createElement(tag); e.append(...inside); return e;}, button = (press: () => void, ...inside: (Node | string)[]): HTMLButtonElement => {const b = make('button', ...inside); b.type = 'button'; b.onclick = press; return b;};
-const head = el('head'), cells = el('cells'), means = el('means'), field = el<HTMLInputElement>('words'), finds = el('finds'), slips = el('slips'), sure = el<HTMLDialogElement>('sure');
+const head = el('head'), cells = el('cells'), means = el('means'), field = el<HTMLInputElement>('words'), finds = el('finds'), slips = el('slips'), sure = el<HTMLDialogElement>('sure'), vowed = el<HTMLDialogElement>('vowed');
 /** The two posts of the owner's: which, its field, what is said of it, and on what. */
 const SPOTS = [['post', 'atThreads', 'nowThreads', 'Threads'], ['postX', 'atX', 'nowX', 'X']] as const; let led: Posts['at'] = {};
 /** Whether somebody comes from Threads or from X: the button that tells the world leads back there. If nothing tells, there is a button for each. */
@@ -25,6 +26,8 @@ const acts = (count: number): Act[] => [{id: 'type', seconds: count <= 4 ? count
 
 let tongue: Tongue = first(location.href, server.keep.get('tongue'), navigator.languages), S = SAY[tongue], know: typeof import('./meaning') | null = null;
 let stage: Stage | null = null, model: LibraryModel | null = null, letter: Letter = {words: OWN, how: 'type'}, whose: Whose = 'own', hungAs: Hung | null = null, how: How = 'type', state: State = 'write', job = 0, totals: Totals & {number: number | null} = {visitors: 0, characters: 0, number: null}, spoken: () => string = () => '';
+/** Which of the sentences stands ready for a post: drawn anew for each line typed. */
+let draw = 0;
 /** The machine is fetched beside the page, which can be read and typed on meanwhile; its table is set while the typeface is still on its way, and its type is cut a little at a time. */
 interface Shop {m: typeof import('./machine'); full: Tray | null; table: Stage}
 let shop: Promise<Shop> | null = null;
@@ -44,7 +47,7 @@ const fault = (error: unknown): void => say(() => S.no[error instanceof server.R
 /** What is to be seen of the panel in each state. */
 function show(next: State): void {
   state = next; document.body.dataset.state = next; const at = (...s: State[]) => s.includes(next);
-  el('form').hidden = el('how').hidden = !at('write'); cells.hidden = !at('wait', 'play', 'done', 'seal'); el('capsule').hidden = !at('seal'); el('skip').hidden = !at('play'); el('after').hidden = !at('done'); el('wall').hidden = !at('wall'); el('about').hidden = !at('about'); el('back').hidden = !at('wall', 'about'); el('say').hidden = at('about'); el('see').hidden = !at('write', 'done'); if (!at('play')) sure.close(); el('tell').hidden = at('about'); if (at('write', 'wall', 'about', 'seal')) quiet(); if (!cells.hidden) fill(at('done', 'seal') ? [...letter.words].length : 0); dress();
+  el('form').hidden = el('how').hidden = !at('write'); cells.hidden = !at('wait', 'play', 'done', 'seal'); el('capsule').hidden = !at('seal'); el('skip').hidden = !at('play'); el('after').hidden = !at('done'); el('wall').hidden = !at('wall'); el('about').hidden = !at('about'); el('back').hidden = !at('wall', 'about'); el('say').hidden = at('about'); el('see').hidden = !at('write', 'done'); if (!at('play')) sure.close(); if (!at('done')) vowed.close(); el('tell').hidden = at('about'); if (at('write', 'wall', 'about', 'seal')) quiet(); if (!cells.hidden) fill(at('done', 'seal') ? [...letter.words].length : 0); dress();
 }
 /** Everything that is written on the page, in the language chosen. */
 function dress(): void {
@@ -55,9 +58,12 @@ function dress(): void {
   const {words} = letter, up = hung(); put(el('next'), whose === 'own' ? S.send : S.turn); put(el('other'), whose === 'own' ? S.change : whose === 'friend' ? S.pass : S.next);
   const ask = whose === 'own' && !from; el('loud').hidden = el('postX').hidden = !ask; el('after').toggleAttribute('data-ask', ask); el('post').hidden = whose !== 'own'; put(el('loud'), S.world(year));
   for (const [id, onto] of [['post', from ?? 'threads'], ['postX', 'x']] as const) {
-    const a = el<HTMLAnchorElement>(id), x = onto === 'x', name = x ? 'X' : 'Threads'; put(a, ask ? S.onto(name) : S.world(year)); a.title = name; a.href = (x ? onX : onThreads)(`${S.posts(words, year)}\n${linkTo(location.href, letter, onto)}`, totals);
+    const a = el<HTMLAnchorElement>(id), x = onto === 'x', name = x ? 'X' : 'Threads'; put(a, ask ? S.onto(name) : S.world(year)); a.title = name; a.href = (x ? onX : onThreads)(`${post(words, tongue, year, draw)}\n${linkTo(location.href, letter, onto)}`, totals);
   }
   el('next').classList.toggle('main', whose !== 'own');
+  // The seal in the picture: a post of one's own, never a reply. Only while the page asks for wishes, for only of those can one say that they will come true
+  const vow = el('vow'); vow.hidden = state !== 'done' || whose !== 'own' || !year; if (vow.textContent !== S.vow.join('')) vow.replaceChildren(...S.vow.map((part) => make('span', part))); vow.ariaLabel = S.vow.join(tongue === 'zh' ? '' : ' ');
+  if (year) for (const [id, onto, name] of [['vowPost', 'threads', 'Threads'], ['vowPostX', 'x', 'X']] as const) {const a = el<HTMLAnchorElement>(id); put(a, S.onto(name)); a.href = (onto === 'x' ? onX : onThreads)(`${post(words, tongue, year, draw, true)}\n${linkTo(location.href, letter, onto)}`, {});}
   el('place').hidden = !server.isOwner(); el('back').classList.toggle('main', !(server.isOwner() && state === 'wall')); el('placeOff').hidden = !led.post && !led.postX; for (const [on, at, now] of SPOTS) {const a = el<HTMLAnchorElement>(now), to = led[on]; el<HTMLInputElement>(at).placeholder = S.place; put(a, S.led(!!to)); if (to) a.href = to; else a.removeAttribute('href');}
   const seal = el('seal'); seal.hidden = whose !== 'own' || !year || !totals.visitors || !writes(words, 'type'); put(seal, server.sealedBefore(words) ? S.unseal : S.seal); el<HTMLInputElement>('email').placeholder = el<HTMLInputElement>('email').ariaLabel = S.email;
   const object = el('object'); object.hidden = state !== 'done' || whose !== 'wall' || !hungAs; if (hungAs) put(object, server.isOwner() ? hungAs.hidden ? S.put : S.take : up ? S.unhang : S.report);
@@ -84,7 +90,7 @@ function explain(): void {
 
 /** Puts a clean sheet in the machine and lets it type. */
 async function play(next: Letter, by: Whose, from: Hung | null = null): Promise<void> {
-  const mine = ++job; letter = next; whose = by; hungAs = from; show('wait'); say(() => el('wait').hidden ? S.wait : ''); field.blur();
+  const mine = ++job; letter = next; whose = by; hungAs = from; draw = Math.random(); show('wait'); say(() => el('wait').hidden ? S.wait : ''); field.blur();
   try {
     const [{m, full, table}] = await Promise.all([fetched(), new Promise((go) => setTimeout(go, 30))]); if (mine !== job) return;
     if (!full && [...next.words].length !== STANDS) throw new Error('The small case writes four characters');
@@ -159,7 +165,9 @@ async function speak(next: Tongue): Promise<void> {
 el<HTMLFormElement>('form').onsubmit = (e) => {e.preventDefault(); send2machine(field.value);}; field.oninput = (e) => {field.toggleAttribute('data-long', [...field.value].length > 9); if (!(e as InputEvent).isComposing) {quiet(); look();}}; field.addEventListener('compositionend', look);
 el('type').onclick = () => choose('type'); el('sea').onclick = () => choose('sea'); el('home').onclick = el('back').onclick = turn; el('see').onclick = () => void visitWall(); el('older').onclick = () => void visitWall(true); el('tell').onclick = () => {job++; show('about');};
 el('tongue').onclick = () => {const next = tongue === 'zh' ? 'en' : 'zh'; server.keep.set('tongue', next); void speak(next);};
-el('skip').onclick = () => sure.showModal(); el('stay').onclick = () => sure.close(); el('post').onclick = el('postX').onclick = () => {if (letter.words !== refused) savePicture(letter.words);}; el('leap').onclick = () => {sure.close(); stage?.leap(); watch();}; el('again').onclick = () => void play(letter, whose, hungAs); el('next').onclick = () => whose === 'own' ? void send() : turn();
+el('skip').onclick = () => sure.showModal(); el('stay').onclick = () => sure.close(); el('vow').onclick = () => vowed.showModal(); el('vowNot').onclick = () => vowed.close();
+for (const id of ['post', 'postX', 'vowPost', 'vowPostX']) el(id).onclick = () => {vowed.close(); if (letter.words !== refused) savePicture(letter.words);};
+ el('leap').onclick = () => {sure.close(); stage?.leap(); watch();}; el('again').onclick = () => void play(letter, whose, hungAs); el('next').onclick = () => whose === 'own' ? void send() : turn();
 el('other').onclick = () => {if (whose === 'friend') void send(); else if (whose === 'wall') void visitWall(); else {show('write'); if (matchMedia('(pointer: fine)').matches) {field.focus(); field.select();}}};
 el('seal').onclick = () => {const {words} = letter; if (server.sealedBefore(words)) void ask(el('seal'), () => server.unseal(words), () => S.unsealed); else {show('seal'); if (matchMedia('(pointer: fine)').matches) el('email').focus();}};
 el('notNow').onclick = () => {show('done');};

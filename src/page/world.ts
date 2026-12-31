@@ -25,8 +25,8 @@ export function origin(): Place | null {
 }
 
 const page = (at: string, says: Record<string, string | undefined>): string => `${at}?${Object.entries(says).flatMap(([k, v]) => v ? [`${k}=${encodeURIComponent(v)}`] : []).join('&')}`;
-export const onThreads = (text: string, to: Totals): string => page('https://www.threads.com/intent/post', {text, reply_post_shortcode: to.post});
-export const onX = (text: string, to: Totals): string => page('https://x.com/intent/tweet', {text, in_reply_to: to.postX});
+export const onThreads = (text: string, to: Partial<Totals>): string => page('https://www.threads.com/intent/post', {text, reply_post_shortcode: to.post});
+export const onX = (text: string, to: Partial<Totals>): string => page('https://x.com/intent/tweet', {text, in_reply_to: to.postX});
 
 /** Apple's phones and tablets. The tablets say that they are a Mac. */
 const apple = (): boolean => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

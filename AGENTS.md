@@ -35,7 +35,7 @@ If the host wants another layout, change `vite.config.ts` and nothing else. Keep
 3. `/w/5paw5bm05b-r5qiC` opens the page and types 新年快樂, and `/w/5paw5bm05b-r5qiC.png` is a picture of 1200 × 630 with these four characters on a sheet of paper. If it leads to `/preview.jpg` instead, the Worker cannot read `letter.bin` or `letter-type.bin`.
 4. Type a line, open the link it gives in a private window, and see that it hangs on the wall and can be taken off there.
 5. `/#owner` asks for the key, and then shows two fields, for the address of a post on Threads and of one on X, with what is set now. The owner fills them in after posting: do not change anything there.
-6. `/?from=x`: type a line, and the red button leads to `x.com/intent/tweet`. With `/?from=threads` it leads to `www.threads.com/intent/post`. In a new private window with `/` alone there are two red buttons, one for each. Do not post anything there.
+6. `/?from=x`: type a line, and the red button leads to `x.com/intent/tweet`. With `/?from=threads` it leads to `www.threads.com/intent/post`. In a new private window with `/` alone there are two red buttons, one for each. Until the end of January a red seal 「我一定要實現」 stands in the picture once a line is typed: it opens a small dialog with a button for each, and neither address has `reply_post_shortcode` or `in_reply_to`. Do not post anything there.
 
 ## Rules to keep
 - Email addresses (table `capsules`) leave the server whole only through `GET /api/capsules` with the owner's key, and nothing on the page speaks of that. Everywhere else they are covered as in `covered()`. Do not log them. The page promises one letter in June, one in December, and that the address is deleted after that; the site does not send them by itself. **Keep the same database at every deployment**, or the promises are lost.
@@ -43,5 +43,6 @@ If the host wants another layout, change `vite.config.ts` and nothing else. Keep
 - A line stands in its link: in the path (`/w/…`) where it may hang on the wall, so that previews can show it, and otherwise after the `#`, where the server never sees it. Do not move the second kind into the path or the query, and do not log either. In private chats (`CHAT` in `src/worker/index.ts`) the preview does not say what was typed.
 - The ten opening lines are marked as such (`opening = 1`, time 0) and are not counted. Do not invent visitors or counts.
 - The red button (`#post`) leads back to where somebody came from, at one press and without asking, on an iPhone as well. Only where nothing tells (a friend's link, a typed address) are there two, for Threads and for X, still one press each. No dialog. The other buttons under it stay.
-- Every text of the interface is in `src/page/tongue.ts`, in both languages.
+- The seal in the picture (`#vow`, 「我一定要實現」) is another thing: a new post of one's own, never a reply, whatever the owner has set. It is there only while the page asks for wishes, and it does open a small dialog, for Threads or X.
+- Every text of the interface is in `src/page/tongue.ts`, in both languages. The sentences that stand ready for a post are in `src/page/posts.ts`: each has to be true of anybody who posts it, and none may promise that a wish comes true.
 - `public/drawing.svg` was drawn before the model. If the model has to change, the drawing changes first.

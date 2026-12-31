@@ -28,7 +28,7 @@
         <div id="picking" aria-hidden="true"><i></i><b><u>見</u><s>見</s></b><b><u>字</u><s>字</s></b><b><u>如</u><s>如</s></b><b><u>面</u><s>面</s></b></div>
         <p id="what" data-say="wait">正在把兩千多顆鉛字排進字盤…</p><div id="share" aria-hidden="true"><i></i></div>
       </div>
-      <header><button type="button" id="home" data-say="name">見字</button><button type="button" id="tongue" data-say="other">English</button></header></main>
+      <header><button type="button" id="home" data-say="name">見字</button><button type="button" id="tongue" data-say="other">English</button></header><button type="button" id="vow" hidden></button></main>
     <section id="panel">
       <h1 id="head">打一句話，傳給一個人</h1>
       <p id="count" hidden></p>
@@ -50,6 +50,7 @@
       <noscript>這一頁需要 JavaScript 才能讓打字機動起來。This page needs JavaScript.</noscript>
     </section>
     <dialog id="sure" aria-labelledby="sureWhy"><p id="sureWhy" data-say="sure"></p><div class="row"><button type="button" id="stay" class="main" data-say="stay"></button><button type="button" id="leap" data-say="leap"></button></div></dialog>
+    <dialog id="vowed" aria-labelledby="vowWhy"><p id="vowWhy" data-say="vowWhy"></p><div class="row"><a id="vowPost" class="main" target="_blank" rel="noopener"></a><a id="vowPostX" class="main" target="_blank" rel="noopener"></a><button type="button" id="vowNot" data-say="notNow"></button></div></dialog>
     <script type="module" src="/src/page/main.ts"></script>
   </body>
 </html>

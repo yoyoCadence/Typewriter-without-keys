@@ -87,9 +87,14 @@ nav{display:flex;flex-wrap:wrap;gap:0 18px;justify-content:center;font-size:15px
 #passing i{margin-right:10px;padding:3px 11px;border-radius:2px;background:var(--paper);color:var(--ink);font-style:normal;font-size:17px;font-weight:700;line-height:1.5;white-space:nowrap;box-shadow:inset 0 -2px #c9563f55}
 @keyframes pass{to{transform:translateX(-50%)}}
 nav{font-size:14px}nav a{color:var(--soft)}
-#sure{width:min(340px,calc(100vw - 40px));padding:22px 18px 18px;border:2px solid var(--brass);border-radius:10px;background:var(--paper);color:var(--ink);text-align:center}
-#sure::backdrop{background:rgb(8 14 20/.6)}#sure p{margin-bottom:16px;font-size:20px;font-weight:900;text-wrap:balance}#sure .row{display:grid;max-width:none}#sure #leap{border-color:transparent;background:none;color:#6d4a37;font-weight:500;text-decoration:underline;text-underline-offset:4px}
-@media(prefers-reduced-motion:reduce){#picking *,#passing>span{animation:none!important}#picking u,#picking>i{display:none}}
+dialog{width:min(340px,calc(100vw - 40px));padding:22px 18px 18px;border:2px solid var(--brass);border-radius:10px;background:var(--paper);color:var(--ink);text-align:center}
+dialog::backdrop{background:rgb(8 14 20/.6)}dialog p{margin-bottom:16px;font-size:20px;font-weight:900;text-wrap:balance;word-break:keep-all}dialog .row{display:grid;max-width:none}#leap,#vowNot{border-color:transparent;background:none;color:#6d4a37;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+#vowed .row{grid-template-columns:1fr 1fr}#vowed{padding-inline:14px}#vowed .main{padding:0 2px;font-size:17px}#vowNot{grid-column:1/-1}
+/* A seal, as one is put under a promise: it stands in the picture, beside the sheet */
+#vow{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:16px;padding:7px 9px;border:2px solid #fff;outline:3px solid var(--seal);border-radius:5px;background:var(--seal);color:#fff;font-size:21px;font-weight:900;line-height:1.2;transform:rotate(-5deg);box-shadow:0 5px 16px 3px rgb(0 0 0/.5);animation:stamp .45s cubic-bezier(.3,0,.3,1) .5s backwards}
+#vow span{display:block}#vow:hover{background:#dc4d31;outline-color:#dc4d31}#vow:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@keyframes stamp{0%{transform:rotate(-5deg) scale(1.9);opacity:0}65%{transform:rotate(-5deg) scale(.93);opacity:1}100%{transform:rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){#picking *,#passing>span,#vow{animation:none!important}#picking u,#picking>i{display:none}}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* The wall, and what is told of the machine, need more room than the machine does */
 [data-state=wall] #panel,[data-state=about] #panel{height:68%;display:flex;flex-direction:column;align-items:center}
