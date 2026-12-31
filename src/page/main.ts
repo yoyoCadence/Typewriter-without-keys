@@ -10,14 +10,14 @@ import {CODE, FOLLOW, MAKER} from './site';
 import * as stamp from './stamp';
 import {SAY, ago, first, type Tongue} from './tongue';
 import * as server from './wall';
-import {onThreads, onX, origin, savePicture} from './world';
+import {onThreads, onX, origin, pictureAt, print, savePicture} from './world';
 
 type State = 'write' | 'wait' | 'play' | 'done' | 'seal' | 'wall' | 'about';
 /** Whose line it is that the machine types. */
 type Whose = 'own' | 'friend' | 'wall';
 const OWN = '見字如面', el = <T extends HTMLElement = HTMLButtonElement>(id: string): T => document.getElementById(id) as T, put = (on: Element, text: string): void => {if (on.textContent !== text) on.textContent = text;};
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] => {const e = document.createElement(tag); e.append(...inside); return e;}, button = (press: () => void, ...inside: (Node | string)[]): HTMLButtonElement => {const b = make('button', ...inside); b.type = 'button'; b.onclick = press; return b;};
-const head = el('head'), cells = el('cells'), means = el('means'), field = el<HTMLInputElement>('words'), finds = el('finds'), slips = el('slips'), sure = el<HTMLDialogElement>('sure'), vowed = el<HTMLDialogElement>('vowed');
+const head = el('head'), cells = el('cells'), means = el('means'), field = el<HTMLInputElement>('words'), finds = el('finds'), slips = el('slips'), sure = el<HTMLDialogElement>('sure'), vowed = el<HTMLDialogElement>('vowed'), printed = el<HTMLDialogElement>('print');
 /** The two posts of the owner's: which, its field, what is said of it, and on what. */
 const SPOTS = [['post', 'atThreads', 'nowThreads', 'Threads'], ['postX', 'atX', 'nowX', 'X']] as const; let led: Posts['at'] = {};
 /** Whether somebody comes from Threads or from X: the button that tells the world leads back there. If nothing tells, there is a button for each. */
@@ -48,7 +48,7 @@ const fault = (error: unknown): void => say(() => S.no[error instanceof server.R
 /** What is to be seen of the panel in each state. */
 function show(next: State): void {
   state = next; document.body.dataset.state = next; const at = (...s: State[]) => s.includes(next);
-  el('form').hidden = el('how').hidden = !at('write'); cells.hidden = !at('wait', 'play', 'done', 'seal'); el('capsule').hidden = !at('seal'); el('skip').hidden = !at('play'); el('after').hidden = !at('done'); el('wall').hidden = !at('wall'); el('about').hidden = !at('about'); el('back').hidden = !at('wall', 'about'); el('say').hidden = at('about'); el('see').hidden = !at('write', 'done'); if (!at('play')) sure.close(); if (!at('done')) vowed.close(); el('tell').hidden = at('about'); if (at('write', 'wall', 'about', 'seal')) quiet(); if (!cells.hidden) fill(at('done', 'seal') ? [...letter.words].length : 0); dress();
+  el('form').hidden = el('how').hidden = !at('write'); cells.hidden = !at('wait', 'play', 'done', 'seal'); el('capsule').hidden = !at('seal'); el('skip').hidden = !at('play'); el('after').hidden = !at('done'); el('wall').hidden = !at('wall'); el('about').hidden = !at('about'); el('back').hidden = !at('wall', 'about'); el('say').hidden = at('about'); el('see').hidden = !at('write', 'done'); if (!at('play')) sure.close(); if (!at('done')) {vowed.close(); printed.close();} el('tell').hidden = at('about'); if (at('write', 'wall', 'about', 'seal')) quiet(); if (!cells.hidden) fill(at('done', 'seal') ? [...letter.words].length : 0); dress();
 }
 /** Everything that is written on the page, in the language chosen. */
 function dress(): void {
@@ -67,6 +67,7 @@ function dress(): void {
   if (year) for (const [id, onto, name] of [['vowPost', 'threads', 'Threads'], ['vowPostX', 'x', 'X']] as const) {const a = el<HTMLAnchorElement>(id); put(a, S.onto(name)); a.href = (onto === 'x' ? onX : onThreads)(`${post(words, tongue, year, draw, true)}\n${linkTo(location.href, letter, onto)}`, {});}
   el('place').hidden = !server.isOwner(); el('back').classList.toggle('main', !(server.isOwner() && state === 'wall')); el('placeOff').hidden = !led.post && !led.postX; for (const [on, at, now] of SPOTS) {const a = el<HTMLAnchorElement>(now), to = led[on]; el<HTMLInputElement>(at).placeholder = S.place; put(a, S.led(!!to)); if (to) a.href = to; else a.removeAttribute('href');}
   const seal = el('seal'); seal.hidden = whose !== 'own' || !year || !totals.visitors || !writes(words, 'type'); put(seal, server.sealedBefore(words) ? S.unseal : S.seal); el<HTMLInputElement>('email').placeholder = el<HTMLInputElement>('email').ariaLabel = S.email;
+  el('save').hidden = whose !== 'own' || words === refused || !pictureAt(words);
   const object = el('object'); object.hidden = state !== 'done' || whose !== 'wall' || !hungAs; if (hungAs) put(object, server.isOwner() ? hungAs.hidden ? S.put : S.take : up ? S.unhang : S.report);
   const follow = el<HTMLAnchorElement>('follow'); if (FOLLOW) {follow.hidden = false; follow.href = (FOLLOW as {url: string}).url; put(follow, S.follow((FOLLOW as {name: string}).name));}
   const by = el<HTMLAnchorElement>('stamp'); if (FOLLOW) by.href = (FOLLOW as {url: string}).url; by.ariaLabel = by.title = S.maker(MAKER); put(by.querySelector('b')!, S.made(MAKER)); stamp.show(by.querySelector('img')!, state === 'wait' || state === 'play' ? 'thinking' : state !== 'done' ? 'wave' : whose === 'own' ? 'celebrate' : 'love');
@@ -125,7 +126,7 @@ function tries(): void {const words = offered(new Date(), tongue).map((t) => kno
 let refused = '';
 function send2machine(typed: string): void {
   const q = typed === field.value ? asked() : ''; if (q) {const [best] = finds.children; if (best) (best as HTMLButtonElement).click(); return;}
-  const words = writes(typed || OWN, how); if (words) {field.value = words; server.keep.set('words', words); void play({words, how}, 'own'); if (typed && hangs(words)) void server.hang(words, how).then(() => {dress(); void pass();}, (error) => {if (error instanceof server.Refused && error.why === 'words') refused = words;}); void server.typed([...words].length).then((t) => {totals = {...totals, ...t};}, () => undefined); return;}
+  const words = writes(typed || OWN, how); if (words) {field.value = words; server.keep.set('words', words); void play({words, how}, 'own'); if (typed && hangs(words)) void server.hang(words, how).then(() => {dress(); void pass();}, (error) => {if (error instanceof server.Refused && error.why === 'words') {refused = words; dress();}}); void server.typed([...words].length).then((t) => {totals = {...totals, ...t};}, () => undefined); return;}
   const long = how === 'sea' && writes(typed, 'type'); say(() => long ? S.tooMuch : S.cannot(how === 'sea' ? STANDS : MOST)); field.focus();
 }
 /** The address goes back to the bare page, so that whoever types in turn does not find the old letter there again. */
@@ -167,7 +168,10 @@ async function speak(next: Tongue): Promise<void> {
 el<HTMLFormElement>('form').onsubmit = (e) => {e.preventDefault(); send2machine(field.value);}; field.oninput = (e) => {field.toggleAttribute('data-long', [...field.value].length > 9); if (!(e as InputEvent).isComposing) {quiet(); look();}}; field.addEventListener('compositionend', look);
 el('type').onclick = () => choose('type'); el('sea').onclick = () => choose('sea'); el('home').onclick = el('back').onclick = turn; el('see').onclick = () => void visitWall(); el('older').onclick = () => void visitWall(true); el('tell').onclick = () => {job++; show('about');};
 el('tongue').onclick = () => {const next = tongue === 'zh' ? 'en' : 'zh'; server.keep.set('tongue', next); void speak(next);};
-el('skip').onclick = () => sure.showModal(); el('stay').onclick = () => sure.close(); el('vow').onclick = () => vowed.showModal(); el('vowNot').onclick = () => vowed.close();
+el('skip').onclick = () => sure.showModal(); el('stay').onclick = () => sure.close(); el('save').onclick = () => {
+  const {words} = letter, picture = el<HTMLImageElement>('printed'), go = el<HTMLAnchorElement>('printGo'), way = print(words, go); picture.src = pictureAt(words)!; picture.alt = `「${words}」`; go.hidden = way === 'hold'; put(go, way === 'share' ? S.printShare : S.printLoad); put(el('printHow'), way === 'hold' ? S.printHold : S.printHow); el('printHow').hidden = !matchMedia('(pointer: coarse)').matches; printed.showModal();
+}; el('printNot').onclick = () => printed.close();
+el('vow').onclick = () => vowed.showModal(); el('vowNot').onclick = () => vowed.close();
 for (const id of ['post', 'postX', 'vowPost', 'vowPostX']) el(id).onclick = () => {vowed.close(); if (letter.words !== refused) savePicture(letter.words);};
  el('leap').onclick = () => {sure.close(); stage?.leap(); watch();}; el('again').onclick = () => void play(letter, whose, hungAs); el('next').onclick = () => whose === 'own' ? void send() : turn();
 el('other').onclick = () => {if (whose === 'friend') void send(); else if (whose === 'wall') void visitWall(); else {show('write'); if (matchMedia('(pointer: fine)').matches) {field.focus(); field.select();}}};
