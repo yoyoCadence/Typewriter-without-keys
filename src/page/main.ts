@@ -8,13 +8,14 @@ import {offered, wishing} from './season';
 import {CODE, FOLLOW} from './site';
 import {SAY, ago, first, type Tongue} from './tongue';
 import * as server from './wall';
+import {apple, download, onThreads, onX, picture, pictureAt} from './world';
 
 type State = 'write' | 'wait' | 'play' | 'done' | 'seal' | 'wall' | 'about';
 /** Whose line it is that the machine types. */
 type Whose = 'own' | 'friend' | 'wall';
 const OWN = '見字如面', el = <T extends HTMLElement = HTMLButtonElement>(id: string): T => document.getElementById(id) as T, put = (on: Element, text: string): void => {if (on.textContent !== text) on.textContent = text;};
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] => {const e = document.createElement(tag); e.append(...inside); return e;}, button = (press: () => void, ...inside: (Node | string)[]): HTMLButtonElement => {const b = make('button', ...inside); b.type = 'button'; b.onclick = press; return b;};
-const head = el('head'), cells = el('cells'), means = el('means'), field = el<HTMLInputElement>('words'), finds = el('finds'), slips = el('slips'), sure = el<HTMLDialogElement>('sure');
+const head = el('head'), cells = el('cells'), means = el('means'), field = el<HTMLInputElement>('words'), finds = el('finds'), slips = el('slips'), sure = el<HTMLDialogElement>('sure'), world = el<HTMLDialogElement>('world');
 /** A longer text goes a little faster, or nobody would wait for it. */
 const acts = (count: number): Act[] => [{id: 'type', seconds: count <= 4 ? count * 5 : Math.min(count * 3.4, 36 + count / 2)}, {id: 'sea', seconds: 9}, {id: 'lamp', seconds: 2}];
 
@@ -39,7 +40,7 @@ const fault = (error: unknown): void => say(() => S.no[error instanceof server.R
 /** What is to be seen of the panel in each state. */
 function show(next: State): void {
   state = next; document.body.dataset.state = next; const at = (...s: State[]) => s.includes(next);
-  el('form').hidden = el('how').hidden = !at('write'); cells.hidden = !at('wait', 'play', 'done', 'seal'); el('capsule').hidden = !at('seal'); el('skip').hidden = !at('play'); el('after').hidden = !at('done'); el('wall').hidden = !at('wall'); el('about').hidden = !at('about'); el('back').hidden = !at('wall', 'about'); el('say').hidden = at('about'); el('see').hidden = !at('write', 'done'); if (!at('play')) sure.close(); el('tell').hidden = at('about'); if (at('write', 'wall', 'about', 'seal')) quiet(); if (!cells.hidden) fill(at('done', 'seal') ? [...letter.words].length : 0); dress();
+  el('form').hidden = el('how').hidden = !at('write'); cells.hidden = !at('wait', 'play', 'done', 'seal'); el('capsule').hidden = !at('seal'); el('skip').hidden = !at('play'); el('after').hidden = !at('done'); el('wall').hidden = !at('wall'); el('about').hidden = !at('about'); el('back').hidden = !at('wall', 'about'); el('say').hidden = at('about'); el('see').hidden = !at('write', 'done'); if (!at('play')) sure.close(); if (!at('done')) world.close(); el('tell').hidden = at('about'); if (at('write', 'wall', 'about', 'seal')) quiet(); if (!cells.hidden) fill(at('done', 'seal') ? [...letter.words].length : 0); dress();
 }
 /** Everything that is written on the page, in the language chosen. */
 function dress(): void {
@@ -48,7 +49,7 @@ function dress(): void {
   const {visitors, number, characters} = totals; el('count').hidden = !visitors || !(state === 'write' || state === 'wall'); put(el('count'), state === 'wall' ? S.crowd(visitors, characters) : S.count(number, characters));
   el('about').querySelectorAll('p').forEach((p, i) => {if (S.story[i]) put(p, S.story[i]);});
   const {words} = letter, up = hung(); put(el('next'), whose === 'own' ? S.send : S.turn); put(el('other'), whose === 'own' ? S.change : whose === 'friend' ? S.pass : S.next);
-  const post = el<HTMLAnchorElement>('post'); post.hidden = whose !== 'own'; put(post, totals.post ? S.reply : S.post); post.href = `https://www.threads.com/intent/post?${Object.entries({text: S.posts(words, year), url: linkTo(location.href, letter), ...totals.post && {reply_post_shortcode: totals.post}}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`; el('next').classList.toggle('main', whose !== 'own');
+  el('post').hidden = whose !== 'own'; put(el('post'), S.world(year)); el('next').classList.toggle('main', whose !== 'own');
   el('place').hidden = !server.isOwner(); el<HTMLInputElement>('at').placeholder = el('at').ariaLabel = S.place;
   const seal = el('seal'); seal.hidden = whose !== 'own' || !year || !totals.visitors || !writes(words, 'type'); put(seal, server.sealedBefore(words) ? S.unseal : S.seal); el<HTMLInputElement>('email').placeholder = el<HTMLInputElement>('email').ariaLabel = S.email;
   const object = el('object'); object.hidden = state !== 'done' || whose !== 'wall' || !hungAs; if (hungAs) put(object, server.isOwner() ? hungAs.hidden ? S.put : S.take : up ? S.unhang : S.report);
@@ -113,6 +114,17 @@ async function send(): Promise<void> {
   if (matchMedia('(pointer: coarse)').matches && navigator.share) {try {await navigator.share(data); say(() => S.sent); return;} catch (error) {if ((error as Error).name === 'AbortError') return;}} // On a computer a copied link is what people expect
   try {await navigator.clipboard.writeText(url); say(() => S.copied);} catch {window.prompt(S.copy, url);}
 }
+/** Asks where the line is to be told, with its picture. Where a page may save that, it is saved with the same press. */
+async function tell(): Promise<void> {
+  const {words} = letter, year = wishing(new Date()), at = pictureAt(words), image = el<HTMLImageElement>('picture'), text = (reply: boolean) => `${S.posts(words, year, reply)}\n${linkTo(location.href, letter)}`, touch = matchMedia('(pointer: coarse)').matches; let file: File | null = null, saved = false;
+  const look = (there: boolean) => {
+    const menu = !!file && apple() && !!navigator.canShare?.({files: [file]}); image.hidden = !there; el('save').hidden = !menu; put(el('hint'), S.picture[!there ? 'none' : menu ? 'menu' : apple() ? 'hold' : touch ? 'touch' : 'click']);
+    for (const [id, name, post, to] of [['threads', 'Threads', totals.post, onThreads], ['ex', 'X', totals.postX, onX]] as const) {const a = el<HTMLAnchorElement>(id); put(a, S.site(name, !!post, menu)); a.href = to(text(!!post), totals); a.classList.toggle('main', !menu); a.onclick = () => {if (file && at && !saved && !apple()) {saved = true; download(at);}};}
+  };
+  el('save').onclick = () => {if (file) navigator.share({files: [file]}).catch(() => undefined);};
+  image.alt = words; image.removeAttribute('src'); if (at) image.src = at; look(!!at); world.showModal(); if (!at) return;
+  const mine = job, got = await picture(at); if (mine !== job || !world.open) return; file = got; look(!!got);
+}
 /** Does what a button asks of the server, once at a time, and says how it went. */
 async function ask(by: HTMLButtonElement, what: () => Promise<unknown>, well: () => string): Promise<void> {by.disabled = true; try {await what(); dress(); say(well);} catch (error) {fault(error);} finally {by.disabled = false;}}
 
@@ -144,7 +156,7 @@ async function speak(next: Tongue): Promise<void> {
 el<HTMLFormElement>('form').onsubmit = (e) => {e.preventDefault(); send2machine(field.value);}; field.oninput = (e) => {field.toggleAttribute('data-long', [...field.value].length > 9); if (!(e as InputEvent).isComposing) {quiet(); look();}}; field.addEventListener('compositionend', look);
 el('type').onclick = () => choose('type'); el('sea').onclick = () => choose('sea'); el('home').onclick = el('back').onclick = turn; el('see').onclick = () => void visitWall(); el('older').onclick = () => void visitWall(true); el('tell').onclick = () => {job++; show('about');};
 el('tongue').onclick = () => {const next = tongue === 'zh' ? 'en' : 'zh'; server.keep.set('tongue', next); void speak(next);};
-el('skip').onclick = () => sure.showModal(); el('stay').onclick = () => sure.close(); el('leap').onclick = () => {sure.close(); stage?.leap(); watch();}; el('again').onclick = () => void play(letter, whose, hungAs); el('next').onclick = () => whose === 'own' ? void send() : turn();
+el('skip').onclick = () => sure.showModal(); el('stay').onclick = () => sure.close(); el('post').onclick = () => void tell(); el('shut').onclick = () => world.close(); el('leap').onclick = () => {sure.close(); stage?.leap(); watch();}; el('again').onclick = () => void play(letter, whose, hungAs); el('next').onclick = () => whose === 'own' ? void send() : turn();
 el('other').onclick = () => {if (whose === 'friend') void send(); else if (whose === 'wall') void visitWall(); else {show('write'); if (matchMedia('(pointer: fine)').matches) {field.focus(); field.select();}}};
 el('seal').onclick = () => {const {words} = letter; if (server.sealedBefore(words)) void ask(el('seal'), () => server.unseal(words), () => S.unsealed); else {show('seal'); if (matchMedia('(pointer: fine)').matches) el('email').focus();}};
 el('notNow').onclick = () => {show('done');};
@@ -152,7 +164,7 @@ el<HTMLFormElement>('capsule').onsubmit = (e) => {
   e.preventDefault(); const typed = el<HTMLInputElement>('email').value, year = wishing(new Date()) ?? new Date().getFullYear(), {words} = letter; if (!address(typed)) {say(() => S.no.email); el('email').focus(); return;}
   void ask(el('sealGo'), async () => {await server.seal(words, typed, tongue); show('done');}, () => S.sealed(year));
 };
-el<HTMLFormElement>('place').onsubmit = (e) => {e.preventDefault(); const at = el<HTMLInputElement>('at').value.trim(); void ask(el('placeGo'), async () => {const {post} = await server.place(at); totals = {...totals, post};}, () => at ? S.placed : S.unplaced);};
+el<HTMLFormElement>('place').onsubmit = (e) => {e.preventDefault(); const at = el<HTMLInputElement>('at').value.trim(); void ask(el('placeGo'), async () => {const {post, postX} = await server.place(at); totals = {...totals, post, postX};}, () => at ? S.placed : S.unplaced);};
 el('object').onclick = () => {const l = hungAs!, up = hung(); void ask(el('object'), async () => {if (server.isOwner()) {await (l.hidden ? server.show(l.id) : server.take(l.id)); l.hidden = !l.hidden;} else if (up) {await server.take(up); hungAs = null; void pass();} else {await server.report(l.id); hungAs = null;}}, () => server.isOwner() ? l.hidden ? S.taken : S.putBack : up ? S.unhung : S.reported);};
 setInterval(watch, 100);
 

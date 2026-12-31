@@ -12,7 +12,7 @@ export const bare = (words: string): string => [...words].filter((c) => !MARKS.i
 export interface Hung {id: number; words: string; how: How; /** Milliseconds; 0 for the ones the maker hung there first. */ at: number; /** Whoever wrote it will be sent it again: their address, all but its first letters covered. */ sealed?: string; /** For the owner alone. */ hidden?: boolean; reports?: number}
 /** A line that is sent back to whoever wrote it, in June and in December of that year. Only the owner ever gets to see one. */
 export interface Capsule {id: number; words: string; email: string; year: number; tongue: string; at: number}
-export interface Totals {visitors: number; characters: number; /** The owner's post on Threads, under which lines are put: the last part of its address. */ post?: string}
+export interface Totals {visitors: number; characters: number; /** The owner's posts on Threads and on X, under which lines are put: the last part of their addresses. */ post?: string; postX?: string}
 export interface Wall extends Totals {letters: Hung[]; /** There are older ones. */ more: boolean}
 
 /** What of a text can be written: its letters, characters, figures and marks, or null when there is anything else in it, nothing but marks, or too few or too many. Spaces do not count. */
@@ -25,8 +25,11 @@ export const pack = (words: string): string => btoa(String.fromCharCode(...new T
 export function unpack(text: string): string | null {
   try {return new TextDecoder('utf-8', {fatal: true, ignoreBOM: false}).decode(Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));} catch {return null;}
 }
-/** The last part of the address of a post on Threads, or null. */
-export const postIn = (address: string): string | null => /^(?:https:\/\/)?(?:www\.)?threads\.(?:com|net)\/(?:@[\w.]+\/post|t)\/([\w-]{5,40})(?:[/?#]|$)/.exec(address.trim())?.[1] ?? null;
+/** Which post an address leads to, on Threads or on X, or null. */
+export function postIn(address: string): {on: 'post' | 'postX'; id: string} | null {
+  const at = address.trim(), threads = /^(?:https:\/\/)?(?:www\.)?threads\.(?:com|net)\/(?:@[\w.]+\/post|t)\/([\w-]{5,40})(?:[/?#]|$)/.exec(at), x = /^(?:https:\/\/)?(?:(?:www|mobile)\.)?(?:x|twitter)\.com\/(?:i\/web|i|\w{1,20})\/status\/(\d{5,25})(?:[/?#]|$)/.exec(at);
+  return threads ? {on: 'post', id: threads[1]} : x ? {on: 'postX', id: x[1]} : null;
+}
 /** The year that a wish made now is for: in the last days of December already the next one. */
 export const yearFor = (now: Date): number => now.getFullYear() + (now.getMonth() === 11 && now.getDate() >= 20 ? 1 : 0);
 /** An address that a letter can go to, or null. */
