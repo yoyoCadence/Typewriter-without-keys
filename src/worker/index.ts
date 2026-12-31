@@ -1,10 +1,11 @@
 /**
  * The server of 見字. It counts who came and how many characters were typed, and keeps the letters that people chose to hang on
- * the wall for everybody. A letter sent to a friend is not kept: it is in its link alone.
+ * the wall for everybody. A letter sent to a friend is not kept: it is in its link alone. A line that somebody wants to be sent
+ * again later is kept with their address, and only the owner gets to see that.
  */
 import type {D1Database} from '@cloudflare/workers-types';
-import {hangs, writes, type How, type Hung, type Totals, type Wall} from '../shared';
-import {OBJECTIONS, OFTEN, blocked} from './rules';
+import {address, hangs, writes, yearFor, type Capsule, type How, type Hung, type Totals, type Wall} from '../shared';
+import {OBJECTIONS, OFTEN, SEALS, blocked, covered} from './rules';
 
 export interface Env {
   DB?: D1Database;
@@ -16,6 +17,8 @@ export interface Env {
   BLOCKED?: string;
 }
 const PAGE = 24, HOUR = 3_600_000, HEADERS = {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'};
+/** The address that the writer of a letter left with the same words. It does not go to the wall uncovered, not even for the owner. */
+const SEALED = '(SELECT email FROM capsules WHERE capsules.who = letters.who AND capsules.words = letters.words) AS sealed';
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), {status, headers: HEADERS});
 /** Why something was not done, in a word the page knows how to say in both languages. */
 class No extends Error {constructor(readonly status: number, readonly why: string) {super(why);}}
@@ -51,8 +54,8 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
 
   if (method === 'GET' && path === '/wall') {
     const before = Number(url.searchParams.get('before')) || Number.MAX_SAFE_INTEGER;
-    const {results} = await db.prepare(owner ? 'SELECT id, words, how, at, hidden, (SELECT count(*) FROM reports WHERE letter = id) AS reports FROM letters WHERE id < ? ORDER BY id DESC LIMIT ?' : 'SELECT id, words, how, at FROM letters WHERE hidden = 0 AND id < ? ORDER BY id DESC LIMIT ?').bind(before, PAGE + 1).all<Hung>();
-    return json({...await totals(db), letters: results.slice(0, PAGE).map((l) => owner ? {...l, hidden: !!l.hidden} : l), more: results.length > PAGE} satisfies Wall);
+    const {results} = await db.prepare(owner ? `SELECT id, words, how, at, hidden, (SELECT count(*) FROM reports WHERE letter = id) AS reports, ${SEALED} FROM letters WHERE id < ? ORDER BY id DESC LIMIT ?` : `SELECT id, words, how, at, ${SEALED} FROM letters WHERE hidden = 0 AND id < ? ORDER BY id DESC LIMIT ?`).bind(before, PAGE + 1).all<Hung>();
+    return json({...await totals(db), letters: results.slice(0, PAGE).map(({sealed, ...l}) => ({...l, ...owner && {hidden: !!l.hidden}, ...sealed && {sealed: covered(sealed)}})), more: results.length > PAGE} satisfies Wall);
   }
   if (method === 'POST' && path === '/visit') {
     const me = await known(db, request, (await body(request)).who); let number = await db.prepare('SELECT number FROM visitors WHERE who = ?').bind(me.who).first<number>('number');
@@ -68,6 +71,13 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     const me = await known(db, request, b.who); await often(db, me, 'hang'); const twin = await db.prepare('SELECT id FROM letters WHERE who = ? AND words = ? AND hidden = 0').bind(me.who, words).first<number>('id'); if (twin !== null) return json({id: twin});
     const id = await db.prepare('INSERT INTO letters (words, how, at, who) VALUES (?, ?, ?, ?) RETURNING id').bind(words, how, Date.now(), me.who).first<number>('id'); return json({id}, 201);
   }
+  if (method === 'GET' && path === '/capsules') {if (!owner) throw new No(403, 'owner'); const {results} = await db.prepare('SELECT id, words, email, year, tongue, at FROM capsules ORDER BY id').all<Capsule>(); return json({capsules: results});}
+  if (method === 'POST' && path === '/capsules') { // To be sent again in June and in December. The same line again only changes the address
+    const b = await body(request), words = typeof b.words === 'string' ? writes(b.words, 'type') : null, email = typeof b.email === 'string' ? address(b.email) : null; if (!words) throw new No(400, 'unclear'); if (!email) throw new No(400, 'email');
+    const me = await known(db, request, b.who); await often(db, me, 'seal'); if ((await db.prepare('SELECT count(*) AS n FROM capsules WHERE email = ? AND NOT (who = ? AND words = ?)').bind(email, me.who, words).first<number>('n') ?? 0) >= SEALS) throw new No(429, 'full');
+    const now = Date.now(); await db.prepare('INSERT INTO capsules (words, email, year, tongue, at, who) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (who, words) DO UPDATE SET email = excluded.email').bind(words, email, yearFor(new Date(now + 8 * HOUR)), b.tongue === 'en' ? 'en' : 'zh', now, me.who).run(); return json({sealed: covered(email)}, 201);
+  }
+  if (method === 'POST' && path === '/capsules/take') {const b = await body(request), me = await known(db, request, b.who); await db.prepare('DELETE FROM capsules WHERE who = ? AND words = ?').bind(me.who, String(b.words)).run(); return json({ok: true});}
   const [, id, what] = /^\/letters\/(\d{1,12})(?:\/(report|show|take))?$/.exec(path) ?? []; if (method === 'POST' && id && what) {
     if (what === 'show' || (what === 'take' && owner)) { // The owner takes one down, or puts it back and forgets the objections
       if (!owner) throw new No(403, 'owner'); await db.batch([db.prepare('UPDATE letters SET hidden = ? WHERE id = ?').bind(what === 'take' ? 1 : 0, id), ...what === 'show' ? [db.prepare('DELETE FROM reports WHERE letter = ?').bind(id)] : []]); return json({ok: true});

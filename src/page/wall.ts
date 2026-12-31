@@ -26,5 +26,10 @@ const mine = (): Record<string, number> => {try {return JSON.parse(keep.get('hun
 export const hungBefore = (words: string): number | null => mine()[words] ?? null;
 export async function hang(words: string, how: How): Promise<number> {const {id} = await ask<{id: number}>('/letters', {words, how}); keep.set('hung', JSON.stringify({...mine(), [words]: id})); return id;}
 export async function take(id: number): Promise<void> {await ask(`/letters/${id}/take`, {}); keep.set('hung', JSON.stringify(Object.fromEntries(Object.entries(mine()).filter(([, i]) => i !== id))));}
+/** The lines that this browser asked to have sent back. The address is not kept here, only that there is one. */
+const kept = (): string[] => {try {const all: unknown = JSON.parse(keep.get('sealed') ?? '[]'); return Array.isArray(all) ? all : [];} catch {return [];}};
+export const sealedBefore = (words: string): boolean => kept().includes(words);
+export async function seal(words: string, email: string, tongue: string): Promise<void> {await ask('/capsules', {words, email, tongue}); keep.set('sealed', JSON.stringify([...new Set([...kept(), words])]));}
+export async function unseal(words: string): Promise<void> {await ask('/capsules/take', {words}); keep.set('sealed', JSON.stringify(kept().filter((w) => w !== words)));}
 /** Only for this visit: the key is not kept. */
 export async function own(key: string): Promise<void> {owner = key; try {await wall();} catch (error) {owner = ''; throw error;}}

@@ -4,7 +4,7 @@ import test from 'node:test';
 import {find, read, says, sounds, LINES} from '../src/page/meaning';
 import {letterIn, linkTo} from '../src/page/link';
 import {FOLLOW} from '../src/page/site';
-import {offered} from '../src/page/season';
+import {offered, wishing} from '../src/page/season';
 import {SAY, ago, first} from '../src/page/tongue';
 import {WORDS} from '../src/page/words';
 import {MOST, STANDS, hangs, writes} from '../src/shared';
@@ -46,6 +46,7 @@ test('the page has what a preview shows, and what the owner fills in is an addre
   for (const p of ['og:title', 'og:description', 'twitter:card']) assert.ok(page.includes(`"${p}"`), p); assert.ok(page.includes('content="/preview.jpg"')); assert.ok(statSync(new URL('../public/preview.jpg', import.meta.url)).size < 300_000); if (FOLLOW) assert.equal(new URL((FOLLOW as {url: string}).url).protocol, 'https:');
 });
 test('what is offered goes with the time of the year, and says in English what it means', () => {
+  for (const [y, m, d, year] of [[2026, 11, 19, null], [2026, 11, 20, 2027], [2026, 11, 31, 2027], [2027, 0, 1, 2027], [2027, 0, 31, 2027], [2027, 1, 1, null]] as const) assert.equal(wishing(new Date(y, m, d)), year);
   assert.ok(offered(new Date(2026, 11, 31), 'zh').includes('明年見')); assert.ok(!offered(new Date(2027, 0, 1), 'zh').includes('明年見')); assert.ok(offered(new Date(2027, 0, 1), 'zh').includes('新年新希望')); assert.ok(!offered(new Date(2027, 5, 1), 'zh').join('').includes('新年'));
   for (const day of [new Date(2026, 11, 31), new Date(2027, 0, 1), new Date(2027, 5, 1)]) for (const [tongue, many] of [['zh', 4], ['en', 6]] as const) {const all = offered(day, tongue); assert.equal(new Set(all).size, many); for (const words of all) {assert.ok(writes(words, 'type')); assert.ok(LINES.some(([w]) => w === words), words);}}
 });
