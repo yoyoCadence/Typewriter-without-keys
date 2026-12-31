@@ -31,7 +31,7 @@ const kept = (): string[] => {try {const all: unknown = JSON.parse(keep.get('sea
 export const sealedBefore = (words: string): boolean => kept().includes(words);
 export async function seal(words: string, email: string, tongue: string): Promise<void> {await ask('/capsules', {words, email, tongue}); keep.set('sealed', JSON.stringify([...new Set([...kept(), words])]));}
 export async function unseal(words: string): Promise<void> {await ask('/capsules/take', {words}); keep.set('sealed', JSON.stringify(kept().filter((w) => w !== words)));}
-/** For the owner: under which post on Threads people are led to put their lines. */
+/** For the owner: under which post on Threads or X people are led to put their lines. An empty address takes both away. */
 export const place = (url: string): Promise<Totals> => ask('/post', {url});
 /** Only for this visit: the key is not kept. */
 export async function own(key: string): Promise<void> {owner = key; try {await wall();} catch (error) {owner = ''; throw error;}}

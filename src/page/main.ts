@@ -8,6 +8,7 @@ import {offered, wishing} from './season';
 import {CODE, FOLLOW} from './site';
 import {SAY, ago, first, type Tongue} from './tongue';
 import * as server from './wall';
+import {onThreads, onX, origin, savePicture} from './world';
 
 type State = 'write' | 'wait' | 'play' | 'done' | 'seal' | 'wall' | 'about';
 /** Whose line it is that the machine types. */
@@ -15,6 +16,8 @@ type Whose = 'own' | 'friend' | 'wall';
 const OWN = '見字如面', el = <T extends HTMLElement = HTMLButtonElement>(id: string): T => document.getElementById(id) as T, put = (on: Element, text: string): void => {if (on.textContent !== text) on.textContent = text;};
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] => {const e = document.createElement(tag); e.append(...inside); return e;}, button = (press: () => void, ...inside: (Node | string)[]): HTMLButtonElement => {const b = make('button', ...inside); b.type = 'button'; b.onclick = press; return b;};
 const head = el('head'), cells = el('cells'), means = el('means'), field = el<HTMLInputElement>('words'), finds = el('finds'), slips = el('slips'), sure = el<HTMLDialogElement>('sure');
+/** Whether somebody comes from Threads or from X. The button that tells the world leads back there, and to Threads if nothing tells. */
+const from = origin();
 /** A longer text goes a little faster, or nobody would wait for it. */
 const acts = (count: number): Act[] => [{id: 'type', seconds: count <= 4 ? count * 5 : Math.min(count * 3.4, 36 + count / 2)}, {id: 'sea', seconds: 9}, {id: 'lamp', seconds: 2}];
 
@@ -48,7 +51,8 @@ function dress(): void {
   const {visitors, number, characters} = totals; el('count').hidden = !visitors || !(state === 'write' || state === 'wall'); put(el('count'), state === 'wall' ? S.crowd(visitors, characters) : S.count(number, characters));
   el('about').querySelectorAll('p').forEach((p, i) => {if (S.story[i]) put(p, S.story[i]);});
   const {words} = letter, up = hung(); put(el('next'), whose === 'own' ? S.send : S.turn); put(el('other'), whose === 'own' ? S.change : whose === 'friend' ? S.pass : S.next);
-  const post = el<HTMLAnchorElement>('post'); post.hidden = whose !== 'own'; put(post, totals.post ? S.reply : S.post); post.href = `https://www.threads.com/intent/post?${Object.entries({text: S.posts(words, year), url: linkTo(location.href, letter), ...totals.post && {reply_post_shortcode: totals.post}}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`; el('next').classList.toggle('main', whose !== 'own');
+  const post = el<HTMLAnchorElement>('post'), onto = from ?? 'threads', x = onto === 'x'; post.hidden = whose !== 'own'; put(post, S.world(year)); post.title = x ? 'X' : 'Threads'; post.href = (x ? onX : onThreads)(`${S.posts(words, year, !!(x ? totals.postX : totals.post))}\n${linkTo(location.href, letter, onto)}`, totals);
+  el('next').classList.toggle('main', whose !== 'own');
   el('place').hidden = !server.isOwner(); el<HTMLInputElement>('at').placeholder = el('at').ariaLabel = S.place;
   const seal = el('seal'); seal.hidden = whose !== 'own' || !year || !totals.visitors || !writes(words, 'type'); put(seal, server.sealedBefore(words) ? S.unseal : S.seal); el<HTMLInputElement>('email').placeholder = el<HTMLInputElement>('email').ariaLabel = S.email;
   const object = el('object'); object.hidden = state !== 'done' || whose !== 'wall' || !hungAs; if (hungAs) put(object, server.isOwner() ? hungAs.hidden ? S.put : S.take : up ? S.unhang : S.report);
@@ -101,15 +105,17 @@ function look(): void {
 }
 let tray: Set<string> | null = null;
 function tries(): void {const words = offered(new Date(), tongue).map((t) => know?.LINES.find(([w]) => w === t) ?? [t, '', ''] as const); const as = `${tongue}${know ? ' explained' : ''}`; if (el('tries').dataset.in === as) return; el('tries').dataset.in = as; el('tries').replaceChildren(...words.map(([w, , english]) => button(() => send2machine(w), english ? make('span', english, make('small', w)) : w)));}
+/** What the server would not hang: of that it has no picture either. */
+let refused = '';
 function send2machine(typed: string): void {
   const q = typed === field.value ? asked() : ''; if (q) {const [best] = finds.children; if (best) (best as HTMLButtonElement).click(); return;}
-  const words = writes(typed || OWN, how); if (words) {field.value = words; server.keep.set('words', words); void play({words, how}, 'own'); if (typed && hangs(words)) void server.hang(words, how).then(() => {dress(); void pass();}, () => undefined); void server.typed([...words].length).then((t) => {totals = {...totals, ...t};}, () => undefined); return;}
+  const words = writes(typed || OWN, how); if (words) {field.value = words; server.keep.set('words', words); void play({words, how}, 'own'); if (typed && hangs(words)) void server.hang(words, how).then(() => {dress(); void pass();}, (error) => {if (error instanceof server.Refused && error.why === 'words') refused = words;}); void server.typed([...words].length).then((t) => {totals = {...totals, ...t};}, () => undefined); return;}
   const long = how === 'sea' && writes(typed, 'type'); say(() => long ? S.tooMuch : S.cannot(how === 'sea' ? STANDS : MOST)); field.focus();
 }
 /** The address goes back to the bare page, so that whoever types in turn does not find the old letter there again. */
 function turn(): void {job++; if (whose !== 'own') field.value = ''; whose = 'own'; hungAs = null; choose('type'); history.replaceState(null, '', '/'); show('write'); if (matchMedia('(pointer: fine)').matches) field.focus();}
 async function send(): Promise<void> {
-  const url = linkTo(location.href, letter), data = {title: S.share.title, text: whose === 'own' ? S.share.own : S.share.other, url};
+  const url = linkTo(location.href, letter, from), data = {title: S.share.title, text: whose === 'own' ? S.share.own : S.share.other, url};
   if (matchMedia('(pointer: coarse)').matches && navigator.share) {try {await navigator.share(data); say(() => S.sent); return;} catch (error) {if ((error as Error).name === 'AbortError') return;}} // On a computer a copied link is what people expect
   try {await navigator.clipboard.writeText(url); say(() => S.copied);} catch {window.prompt(S.copy, url);}
 }
@@ -144,7 +150,7 @@ async function speak(next: Tongue): Promise<void> {
 el<HTMLFormElement>('form').onsubmit = (e) => {e.preventDefault(); send2machine(field.value);}; field.oninput = (e) => {field.toggleAttribute('data-long', [...field.value].length > 9); if (!(e as InputEvent).isComposing) {quiet(); look();}}; field.addEventListener('compositionend', look);
 el('type').onclick = () => choose('type'); el('sea').onclick = () => choose('sea'); el('home').onclick = el('back').onclick = turn; el('see').onclick = () => void visitWall(); el('older').onclick = () => void visitWall(true); el('tell').onclick = () => {job++; show('about');};
 el('tongue').onclick = () => {const next = tongue === 'zh' ? 'en' : 'zh'; server.keep.set('tongue', next); void speak(next);};
-el('skip').onclick = () => sure.showModal(); el('stay').onclick = () => sure.close(); el('leap').onclick = () => {sure.close(); stage?.leap(); watch();}; el('again').onclick = () => void play(letter, whose, hungAs); el('next').onclick = () => whose === 'own' ? void send() : turn();
+el('skip').onclick = () => sure.showModal(); el('stay').onclick = () => sure.close(); el('post').onclick = () => {if (letter.words !== refused) savePicture(letter.words);}; el('leap').onclick = () => {sure.close(); stage?.leap(); watch();}; el('again').onclick = () => void play(letter, whose, hungAs); el('next').onclick = () => whose === 'own' ? void send() : turn();
 el('other').onclick = () => {if (whose === 'friend') void send(); else if (whose === 'wall') void visitWall(); else {show('write'); if (matchMedia('(pointer: fine)').matches) {field.focus(); field.select();}}};
 el('seal').onclick = () => {const {words} = letter; if (server.sealedBefore(words)) void ask(el('seal'), () => server.unseal(words), () => S.unsealed); else {show('seal'); if (matchMedia('(pointer: fine)').matches) el('email').focus();}};
 el('notNow').onclick = () => {show('done');};
@@ -152,7 +158,7 @@ el<HTMLFormElement>('capsule').onsubmit = (e) => {
   e.preventDefault(); const typed = el<HTMLInputElement>('email').value, year = wishing(new Date()) ?? new Date().getFullYear(), {words} = letter; if (!address(typed)) {say(() => S.no.email); el('email').focus(); return;}
   void ask(el('sealGo'), async () => {await server.seal(words, typed, tongue); show('done');}, () => S.sealed(year));
 };
-el<HTMLFormElement>('place').onsubmit = (e) => {e.preventDefault(); const at = el<HTMLInputElement>('at').value.trim(); void ask(el('placeGo'), async () => {const {post} = await server.place(at); totals = {...totals, post};}, () => at ? S.placed : S.unplaced);};
+el<HTMLFormElement>('place').onsubmit = (e) => {e.preventDefault(); const at = el<HTMLInputElement>('at').value.trim(); void ask(el('placeGo'), async () => {const {post, postX} = await server.place(at); totals = {...totals, post, postX};}, () => at ? S.placed : S.unplaced);};
 el('object').onclick = () => {const l = hungAs!, up = hung(); void ask(el('object'), async () => {if (server.isOwner()) {await (l.hidden ? server.show(l.id) : server.take(l.id)); l.hidden = !l.hidden;} else if (up) {await server.take(up); hungAs = null; void pass();} else {await server.report(l.id); hungAs = null;}}, () => server.isOwner() ? l.hidden ? S.taken : S.putBack : up ? S.unhung : S.reported);};
 setInterval(watch, 100);
 

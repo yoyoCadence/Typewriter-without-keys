@@ -7,6 +7,7 @@ import {FOLLOW} from '../src/page/site';
 import {offered, wishing} from '../src/page/season';
 import {SAY, ago, first} from '../src/page/tongue';
 import {WORDS} from '../src/page/words';
+import {cameFrom, onThreads, onX, pictureAt} from '../src/page/world';
 import {MOST, STANDS, hangs, pack, postIn, writes} from '../src/shared';
 import {TRAY} from '../src/machine/type/tray';
 
@@ -17,8 +18,26 @@ test('a letter comes out of its address as it went in; nobody can read it there,
     if (!writes(words, how)) continue; const link = linkTo(`${PAGE}?lang=en#old`, {words, how}); assert.deepEqual(letterIn(link), {words, how}); const {pathname, hash} = new URL(link); assert.deepEqual([pathname, hash.startsWith('#w=')], hangs(words) ? [`/w/${pack(words)}`, false] : ['/', true]); for (const c of words) assert.ok(!/\p{Script=Han}/u.test(c) || !decodeURIComponent(link).includes(c));
   }
 });
-test('the owner\'s post is known by any address Threads gives for it', () => {
-  for (const a of ['https://www.threads.com/@some.body_1/post/DKx-1_abcDE', ' https://www.threads.net/@a/post/DKx-1_abcDE?xmt=AQF&slof=1 ', 'threads.com/t/DKx-1_abcDE/']) assert.equal(postIn(a), 'DKx-1_abcDE', a); for (const no of ['', 'https://www.threads.com/@a', 'https://evil.example/https://threads.com/@a/post/DKx1abc', 'https://threads.com.evil.example/@a/post/DKx1abc', 'javascript:alert(1)']) assert.equal(postIn(no), null, no);
+test('the owner\'s posts are known by any address that Threads and X give for them', () => {
+  for (const a of ['https://www.threads.com/@some.body_1/post/DKx-1_abcDE', ' https://www.threads.net/@a/post/DKx-1_abcDE?xmt=AQF&slof=1 ', 'threads.com/t/DKx-1_abcDE/']) assert.deepEqual(postIn(a), {on: 'post', id: 'DKx-1_abcDE'}, a);
+  for (const a of ['https://x.com/some_body/status/2006012345678901234', ' https://twitter.com/a/status/2006012345678901234?s=46&t=abc ', 'https://mobile.x.com/a/status/2006012345678901234/photo/1', 'x.com/i/status/2006012345678901234', 'https://x.com/i/web/status/2006012345678901234']) assert.deepEqual(postIn(a), {on: 'postX', id: '2006012345678901234'}, a);
+  for (const no of ['', 'https://www.threads.com/@a', 'https://evil.example/https://threads.com/@a/post/DKx1abc', 'https://threads.com.evil.example/@a/post/DKx1abc', 'javascript:alert(1)', 'https://x.com/a', 'https://x.com/a/status/abcdefgh', 'https://x.com.evil.example/a/status/2006012345678901234', 'https://evilx.com/a/status/2006012345678901234']) assert.equal(postIn(no), null, no);
+});
+test('Threads and X open with the line, its meaning and its link in the text, under the owner\'s post if there is one', () => {
+  const says = (address: string) => {const u = new URL(address); return [u.origin + u.pathname, Object.fromEntries(u.searchParams)];}, link = linkTo(PAGE, {words: '身體健康！', how: 'type'});
+  for (const S of [SAY.zh, SAY.en]) for (const year of [2027, null]) for (const reply of [false, true]) {
+    const text = `${S.posts('字'.repeat(MOST), year, reply)}\n${link}`; assert.ok(text.includes(`「${'字'.repeat(MOST)}」`)); const weight = [...text.replace(link, 'u'.repeat(23))].reduce((n, c) => n + (c.charCodeAt(0) < 0x1100 ? 1 : 2), 0); assert.ok(weight <= 280, `X takes no more than 280: ${weight}`); if (reply) assert.ok(text.startsWith('「'), 'in a list of replies the line itself comes first');
+    assert.deepEqual(says(onThreads(text, {visitors: 1, characters: 1})), ['https://www.threads.com/intent/post', {text}]); assert.deepEqual(says(onThreads(text, {visitors: 1, characters: 1, post: 'DKx1abcDE', postX: '200601234567'})), ['https://www.threads.com/intent/post', {text, reply_post_shortcode: 'DKx1abcDE'}]);
+    assert.deepEqual(says(onX(text, {visitors: 1, characters: 1, post: 'DKx1abcDE'})), ['https://x.com/intent/tweet', {text}]); assert.deepEqual(says(onX(text, {visitors: 1, characters: 1, postX: '200601234567'})), ['https://x.com/intent/tweet', {text, in_reply_to: '200601234567'}]);
+  }
+  assert.equal(pictureAt('身體健康！'), `/w/${pack('身體健康！')}.png`); assert.equal(pictureAt('打我0912345678'), null);
+});
+test('whoever comes from X is led back to X, whoever comes from Threads to Threads, and a friend to where the sender came from', () => {
+  const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', from = (address = PAGE, kept: string | null = null, referrer = '', agent = SAFARI) => cameFrom(address, kept, referrer, agent);
+  for (const r of ['https://t.co/', 'https://x.com/', 'https://mobile.twitter.com/a', 'android-app://com.twitter.android/']) assert.equal(from(PAGE, null, r), 'x', r); for (const r of ['https://www.threads.com/', 'https://l.threads.com/?u=x', 'https://threads.net/@a', 'android-app://com.instagram.barcelona']) assert.equal(from(PAGE, null, r), 'threads', r);
+  for (const r of ['', 'https://jianzi.example/', 'https://www.google.com/', 'https://netflix.com/', 'https://x.com.evil.example/', 'https://notthreads.com/', 'about:client']) assert.equal(from(PAGE, null, r), null, r); assert.equal(from(PAGE, null, '', `${SAFARI} Barcelona 390.0.0`), 'threads'); assert.equal(from(PAGE, null, '', `${SAFARI} Twitter for iPhone/11.1`), 'x'); assert.equal(from(PAGE, null, '', 'TwitterAndroid'), 'x');
+  assert.equal(from(`${PAGE}?from=x`), 'x'); assert.equal(from(`${PAGE}?lang=en&from=threads`), 'threads'); assert.equal(from(`${PAGE}?from=elsewhere`), null); assert.equal(from(PAGE, 'x'), 'x'); assert.equal(from(PAGE, 'nonsense'), null); assert.equal(from(`${PAGE}?from=threads`, 'x'), 'threads'); assert.equal(from(`${PAGE}?from=threads`, 'threads', 'https://t.co/'), 'x', 'a link made for Threads, put on X');
+  for (const words of ['想你', 'LOVE']) for (const how of ['type', 'sea'] as const) for (const place of ['threads', 'x'] as const) {const link = linkTo(`${PAGE}?from=x#old`, {words, how}, place); assert.deepEqual(letterIn(link), {words, how}); assert.equal(from(link), place); assert.ok(!link.includes(words)); assert.equal(from(linkTo(PAGE, {words, how})), null);}
 });
 test('an address that somebody made up is no letter', () => {
   const packed = (text: string) => Buffer.from(text).toString('base64url'); assert.deepEqual(letterIn(`${PAGE}#w=${packed('晚安')}&fbclid=1`), {words: '晚安', how: 'type'}); for (const q of ['', '#owner', '#w=', '#w=%%%', '#w=____', `#w=${packed('<img src=x>')}`, `#w=${packed('字'.repeat(MOST + 1))}`, '#w=5pep6bue5Zue5a6', '#m=sea']) assert.equal(letterIn(PAGE + q), null, q); for (const path of ['w/', 'w/____', `w/${packed('<img src=x>')}`, `w/${packed('字'.repeat(MOST + 1))}`, `x/${packed('晚安')}`]) assert.equal(letterIn(PAGE + path), null, path); assert.deepEqual(letterIn(`${PAGE}w/${packed('晚安')}?m=sea&fbclid=1`), {words: '晚安', how: 'sea'});

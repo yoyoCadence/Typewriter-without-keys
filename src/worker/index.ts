@@ -29,7 +29,7 @@ const hash = async (text: string): Promise<string> => [...new Uint8Array(await c
 const same = async (a: string, b: string): Promise<boolean> => (await hash(a)) === (await hash(b));
 
 async function totals(db: D1Database): Promise<Totals> {
-  const [v, c, p] = await db.batch<{n: number | string | null}>([db.prepare('SELECT max(number) AS n FROM visitors'), db.prepare("SELECT n FROM totals WHERE name = 'characters'"), db.prepare("SELECT value AS n FROM secrets WHERE name = 'post'")]), post = p.results[0]?.n; return {visitors: Number(v.results[0]?.n ?? 0), characters: Number(c.results[0]?.n ?? 0), ...post ? {post: String(post)} : {}};
+  const [v, c, p, x] = await db.batch<{n: number | string | null}>([db.prepare('SELECT max(number) AS n FROM visitors'), db.prepare("SELECT n FROM totals WHERE name = 'characters'"), db.prepare("SELECT (SELECT value FROM secrets WHERE name = 'post') AS n"), db.prepare("SELECT (SELECT value FROM secrets WHERE name = 'postX') AS n")]), post = p.results[0]?.n, postX = x.results[0]?.n; return {visitors: Number(v.results[0]?.n ?? 0), characters: Number(c.results[0]?.n ?? 0), ...post ? {post: String(post)} : {}, ...postX ? {postX: String(postX)} : {}};
 }
 async function body(request: Request): Promise<Record<string, unknown>> {
   if (Number(request.headers.get('content-length') ?? 0) > 2000) throw new No(413, 'long'); const text = await request.text(); if (text.length > 2000) throw new No(413, 'long');
@@ -72,9 +72,9 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     const me = await known(db, request, b.who); await often(db, me, 'hang'); const twin = await db.prepare('SELECT id FROM letters WHERE who = ? AND words = ? AND hidden = 0').bind(me.who, words).first<number>('id'); if (twin !== null) return json({id: twin});
     const id = await db.prepare('INSERT INTO letters (words, how, at, who) VALUES (?, ?, ?, ?) RETURNING id').bind(words, how, Date.now(), me.who).first<number>('id'); return json({id}, 201);
   }
-  if (method === 'POST' && path === '/post') { // Under which post on Threads people are led to put their lines; none, and they write one of their own
+  if (method === 'POST' && path === '/post') { // Under which posts on Threads and X people are led to put their lines; none, and they write one of their own
     if (!owner) throw new No(403, 'owner'); const {url: where} = await body(request), post = typeof where === 'string' ? postIn(where) : null; if (!post && where !== '') throw new No(400, 'post');
-    await db.prepare(post ? "INSERT INTO secrets (name, value) VALUES ('post', ?1) ON CONFLICT (name) DO UPDATE SET value = ?1" : "DELETE FROM secrets WHERE name = 'post' AND ?1 = ''").bind(post ?? '').run(); return json(await totals(db));
+    await (post ? db.prepare('INSERT INTO secrets (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = ?2').bind(post.on, post.id) : db.prepare("DELETE FROM secrets WHERE name IN ('post', 'postX')")).run(); return json(await totals(db));
   }
   if (method === 'GET' && path === '/capsules') {if (!owner) throw new No(403, 'owner'); const {results} = await db.prepare('SELECT id, words, email, year, tongue, at FROM capsules ORDER BY id').all<Capsule>(); return json({capsules: results});}
   if (method === 'POST' && path === '/capsules') { // To be sent again in June and in December. The same line again only changes the address

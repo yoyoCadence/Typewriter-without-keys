@@ -8,13 +8,15 @@ Every Chinese line that is typed is hung on the public wall by itself, without a
 
 The link of such a line is `/w/…`. The server reads the line from that address to put it into the preview that other sites show of the link, as a title and as a picture (`/w/….png`). Private chats such as LINE and WhatsApp get the ordinary preview, so that it stays a surprise. A line that may not hang on the wall, such as one with Latin letters or a long number in it, stands after the `#` of its link instead (`/#w=…`), a part that browsers do not send to servers. Links of that older kind keep working. Either way the line is encoded, not encrypted: whoever has the link can read it.
 
-The server keeps the lines on the wall and the reports about them, a total of characters typed, a salted hash for each browser, to count visitors, and the owner's post on Threads, if one is set. Whoever asks for their line to be sent back leaves an email address, which is kept with the line in the table `capsules`. The wall shows no more of it than `j•••@g•••`, to the owner as well; the whole list only comes from `/api/capsules` with the owner's key. **The site does not send any mail by itself:** the owner does, in June and in December, and then deletes the lines of that year.
+The server keeps the lines on the wall and the reports about them, a total of characters typed, a salted hash for each browser, to count visitors, and the owner's posts on Threads and X, if they are set. Whoever asks for their line to be sent back leaves an email address, which is kept with the line in the table `capsules`. The wall shows no more of it than `j•••@g•••`, to the owner as well; the whole list only comes from `/api/capsules` with the owner's key. **The site does not send any mail by itself:** the owner does, in June and in December, and then deletes the lines of that year.
 
 Hashes of network addresses only serve to limit how often one address can write; once an hour old they are deleted with the next thing anybody writes.
 
 ## For the owner
 
-Open `/#owner` and give the `OWNER_KEY`. The wall then has a button under each line to take it down or put it back, and a field for the address of a post on Threads. Once that is saved, “Post it on Threads” becomes “Reply with it on Threads” for everybody, and leads under that post. Save an empty field to undo it. Neither needs a new deployment.
+Open `/#owner` and give the `OWNER_KEY`. The wall then has a button under each line to take it down or put it back, and a field for the address of a post on Threads or on X. Save one after the other: both are remembered. From then on “Tell the world” leads people under that post; where none is set, they write a post of their own. Save an empty field to take both away. None of this needs a new deployment.
+
+“Tell the world” does not ask where to. `src/page/world.ts` looks at the page or the app that led here (the referrer, then the name of the browser inside an app), then at `?from=threads` or `?from=x` in the address, then at what it knew earlier in the same window; if nothing tells, it is Threads. So put the address with `?from=threads` under your post on Threads, and the one with `?from=x` under your post on X. The links that people send carry the same mark.
 
 ## Run it
 

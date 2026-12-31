@@ -24,7 +24,7 @@ If the host wants another layout, change `vite.config.ts` and nothing else. Keep
 
 ## Hosting settings
 - **D1** bound as `DB`. The migrations in `drizzle/` make the tables and hang the ten opening lines. Never edit a migration that has been applied: add a new one.
-- **Secret `OWNER_KEY`**: a long random text that the owner chooses. Set it in the host's settings, never in a file. Without it nobody can take down other people's lines, or set the post on Threads.
+- **Secret `OWNER_KEY`**: a long random text that the owner chooses. Set it in the host's settings, never in a file. Without it nobody can take down other people's lines, or set the posts on Threads and X.
 - **Optional `BLOCKED`**: more words that may not hang on the wall, separated by commas.
 - **Requests to `/w/*` must reach the Worker.** There are no files at those addresses, so a host that answers unknown paths with a 404 of its own breaks every link that people send.
 - **Access: public**, without signing in. People arrive from links that friends send them.
@@ -34,12 +34,14 @@ If the host wants another layout, change `vite.config.ts` and nothing else. Keep
 2. The source of `/` has `og:image` with the whole public address of the site. If it says only `/preview.jpg`, or names another host, put the whole address into `index.html` by hand.
 3. `/w/5paw5bm05b-r5qiC` opens the page and types 新年快樂, and `/w/5paw5bm05b-r5qiC.png` is a picture of 1200 × 630 with these four characters on a sheet of paper. If it leads to `/preview.jpg` instead, the Worker cannot read `letter.bin` or `letter-type.bin`.
 4. Type a line, open the link it gives in a private window, and see that it hangs on the wall and can be taken off there.
-5. `/#owner` asks for the key, and then shows a field for the address of a post on Threads. The owner fills that in after posting: do not put anything there.
+5. `/#owner` asks for the key, and then shows a field for the address of a post on Threads or X. The owner fills that in after posting, once for each: do not put anything there.
+6. `/?from=x`: type a line, and the red button leads to `x.com/intent/tweet`. With `/?from=threads` it leads to `www.threads.com/intent/post`. Do not post anything there.
 
 ## Rules to keep
 - Email addresses (table `capsules`) leave the server whole only through `GET /api/capsules` with the owner's key, and nothing on the page speaks of that. Everywhere else they are covered as in `covered()`. Do not log them. The page promises one letter in June, one in December, and that the address is deleted after that; the site does not send them by itself. **Keep the same database at every deployment**, or the promises are lost.
 - The owner decided that every line goes on the wall by itself. So the sentence that says this (`goes` in `src/page/tongue.ts`) stays in sight where one types, nothing is kept that says who wrote a line, and whoever wrote it can take it off.
 - A line stands in its link: in the path (`/w/…`) where it may hang on the wall, so that previews can show it, and otherwise after the `#`, where the server never sees it. Do not move the second kind into the path or the query, and do not log either. In private chats (`CHAT` in `src/worker/index.ts`) the preview does not say what was typed.
 - The ten opening lines are marked as such (`opening = 1`, time 0) and are not counted. Do not invent visitors or counts.
+- The red button (`#post`) never asks where to: it leads back to where somebody came from, at one press, on an iPhone as well. The other buttons under it stay.
 - Every text of the interface is in `src/page/tongue.ts`, in both languages.
 - `public/drawing.svg` was drawn before the model. If the model has to change, the drawing changes first.
