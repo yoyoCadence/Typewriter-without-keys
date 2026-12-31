@@ -55,7 +55,7 @@ function dress(): void {
   const {words} = letter, up = hung(); put(el('next'), whose === 'own' ? S.send : S.turn); put(el('other'), whose === 'own' ? S.change : whose === 'friend' ? S.pass : S.next);
   const ask = whose === 'own' && !from; el('loud').hidden = el('postX').hidden = !ask; el('after').toggleAttribute('data-ask', ask); el('post').hidden = whose !== 'own'; put(el('loud'), S.world(year));
   for (const [id, onto] of [['post', from ?? 'threads'], ['postX', 'x']] as const) {
-    const a = el<HTMLAnchorElement>(id), x = onto === 'x', name = x ? 'X' : 'Threads'; put(a, ask ? name : S.world(year)); a.title = name; a.href = (x ? onX : onThreads)(`${S.posts(words, year, !!(x ? totals.postX : totals.post))}\n${linkTo(location.href, letter, onto)}`, totals);
+    const a = el<HTMLAnchorElement>(id), x = onto === 'x', name = x ? 'X' : 'Threads'; put(a, ask ? S.onto(name) : S.world(year)); a.title = name; a.href = (x ? onX : onThreads)(`${S.posts(words, year)}\n${linkTo(location.href, letter, onto)}`, totals);
   }
   el('next').classList.toggle('main', whose !== 'own');
   el('place').hidden = !server.isOwner(); el('back').classList.toggle('main', !(server.isOwner() && state === 'wall')); el('placeOff').hidden = !led.post && !led.postX; for (const [on, at, now] of SPOTS) {const a = el<HTMLAnchorElement>(now), to = led[on]; el<HTMLInputElement>(at).placeholder = S.place; put(a, S.led(!!to)); if (to) a.href = to; else a.removeAttribute('href');}

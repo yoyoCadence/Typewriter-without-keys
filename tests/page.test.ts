@@ -28,8 +28,8 @@ test('the short address that the Threads app shares is known, but is no post', (
 });
 test('Threads and X open with the line, its meaning and its link in the text, under the owner\'s post if there is one', () => {
   const says = (address: string) => {const u = new URL(address); return [u.origin + u.pathname, Object.fromEntries(u.searchParams)];}, link = linkTo(PAGE, {words: '身體健康！', how: 'type'});
-  for (const S of [SAY.zh, SAY.en]) for (const year of [2027, null]) for (const reply of [false, true]) {
-    const text = `${S.posts('字'.repeat(MOST), year, reply)}\n${link}`; assert.ok(text.includes(`「${'字'.repeat(MOST)}」`)); const weight = [...text.replace(link, 'u'.repeat(23))].reduce((n, c) => n + (c.charCodeAt(0) < 0x1100 ? 1 : 2), 0); assert.ok(weight <= 280, `X takes no more than 280: ${weight}`); if (reply) assert.ok(text.startsWith('「'), 'in a list of replies the line itself comes first');
+  for (const S of [SAY.zh, SAY.en]) for (const year of [2027, null]) {
+    const text = `${S.posts('字'.repeat(MOST), year)}\n${link}`; assert.ok(text.includes(`「${'字'.repeat(MOST)}」`)); const weight = [...text.replace(link, 'u'.repeat(23))].reduce((n, c) => n + (c.charCodeAt(0) < 0x1100 ? 1 : 2), 0); assert.ok(weight <= 280, `X takes no more than 280: ${weight}`); assert.ok(text.startsWith('「'), 'in a list of replies the line itself comes first');
     assert.deepEqual(says(onThreads(text, {visitors: 1, characters: 1})), ['https://www.threads.com/intent/post', {text}]); assert.deepEqual(says(onThreads(text, {visitors: 1, characters: 1, post: 'DKx1abcDE', postX: '200601234567'})), ['https://www.threads.com/intent/post', {text, reply_post_shortcode: 'DKx1abcDE'}]);
     assert.deepEqual(says(onX(text, {visitors: 1, characters: 1, post: 'DKx1abcDE'})), ['https://x.com/intent/tweet', {text}]); assert.deepEqual(says(onX(text, {visitors: 1, characters: 1, postX: '200601234567'})), ['https://x.com/intent/tweet', {text, in_reply_to: '200601234567'}]);
   }
