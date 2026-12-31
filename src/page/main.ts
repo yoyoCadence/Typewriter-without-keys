@@ -67,7 +67,7 @@ function fill(count: number): void {
 }
 /** For whoever cannot read it: what the line says. Only when it has been typed. */
 function explain(): void {
-  means.hidden = !(know && state === 'done'); if (means.hidden || !know) return; const whole = know.says(letter.words), parts = know.read(letter.words).filter((g) => g.english); means.replaceChildren(...whole ? [make('b', whole.english)] : [], ...parts.length && !(whole && parts.length === 1) ? [make('small', parts.map((g) => `${g.words} ${g.english}`).join(' · '))] : []); means.lang = 'en';
+  means.hidden = !(know && state === 'done'); if (means.hidden || !know) return; const whole = know.says(letter.words), parts = know.read(letter.words).filter((g, i, all) => g.english && all.findIndex((x) => x.words === g.words) === i); means.replaceChildren(...whole ? [make('b', whole.english)] : [], ...parts.length && !(whole && parts.length === 1) ? [make('small', parts.map((g) => `${g.words} ${g.english}`).join(' · '))] : []); means.lang = 'en';
 }
 
 /** Puts a clean sheet in the machine and lets it type. */

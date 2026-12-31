@@ -72,6 +72,8 @@ Type `moon`, `home` or `miss you`, and pick the Chinese for it. You will see how
 
 Send it to a friend, and let them guess what it says before they look.
 
+A line can be up to 24 characters long, marks like ， and ！ included. A long one goes on in the next column, the way letters were written.
+
 <br>
 
 ## Sometimes the words stand up
@@ -97,6 +99,8 @@ Before there was a machine there was a drawing. Every line on it became metal.
 **Does it cost anything?** No, and you can play without telling us anything about you.
 
 **Can others read what I type?** Yes. Every Chinese line goes up on the public wall, “See what others typed”, without your name. To take yours back, tap it on the wall and choose “Take off the wall”. If something is only for one person's eyes, do not type it here.
+
+**What does “Post it on Threads” do?** It opens Threads with your line and its link already written. You look at it and post it yourself; we cannot post for you. The link shows a picture of your line on a sheet of paper. In private chats like LINE or WhatsApp the link does not give it away: your friend has to open it.
 
 **What is “Send it back to me”?** From 20 December to the end of January you can leave an email address with your line. We send it to you once in June and once in December. The address is only for these two letters and is deleted afterwards; on the public wall others see no more than `j•••@g•••`.
 
