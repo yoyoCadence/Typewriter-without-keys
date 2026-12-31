@@ -3,11 +3,14 @@
  * other sites make of a link; anything else stands after the #, which browsers do not send to any server.
  */
 import {hangs, pack, unpack, writes, type How} from '../shared';
+import type {Place} from './world';
 
 export interface Letter {words: string; how: How}
 
-export function linkTo(page: string, {words, how}: Letter): string {
-  const {origin} = new URL(page); return hangs(words) ? `${origin}/w/${pack(words)}${how === 'sea' ? '?m=sea' : ''}` : `${origin}/#w=${pack(words)}${how === 'sea' ? '&m=sea' : ''}`;
+/** With where it is put, or where its sender came from, so that whoever opens it is led back there. */
+export function linkTo(page: string, {words, how}: Letter, from: Place | null = null): string {
+  const {origin} = new URL(page), sea = how === 'sea' ? 'm=sea' : '', at = from ? `from=${from}` : '', ask = (...q: string[]) => q.some(Boolean) ? `?${q.filter(Boolean).join('&')}` : '';
+  return hangs(words) ? `${origin}/w/${pack(words)}${ask(sea, at)}` : `${origin}/${ask(at)}#w=${pack(words)}${sea && `&${sea}`}`;
 }
 /** The letter in an address, or null. Whatever somebody wrote there by hand is checked like anything that is typed. */
 export function letterIn(address: string): Letter | null {
