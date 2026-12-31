@@ -6,7 +6,9 @@
 
 A line sent to a friend stands after the `#` of its link, a part that browsers do not send to servers. It is encoded, not encrypted: whoever has the link can read it.
 
-The server keeps the lines on the wall and the reports about them, a total of characters typed, and a salted hash for each browser, to count visitors. Hashes of network addresses only serve to limit how often one address can write; once an hour old they are deleted with the next thing anybody writes.
+The server keeps the lines on the wall and the reports about them, a total of characters typed, and a salted hash for each browser, to count visitors. Whoever asks for their line to be sent back leaves an email address, which is kept with the line in the table `capsules`. The wall shows no more of it than `j•••@g•••`, to the owner as well; the whole list only comes from `/api/capsules` with the owner's key. **The site does not send any mail by itself:** the owner does, in June and in December, and then deletes the lines of that year.
+
+Hashes of network addresses only serve to limit how often one address can write; once an hour old they are deleted with the next thing anybody writes.
 
 ## Run it
 

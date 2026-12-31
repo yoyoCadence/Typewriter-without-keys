@@ -77,9 +77,11 @@ Before there was a machine there was a drawing. Every line on it became metal.
 
 ## You may be wondering
 
-**Does it cost anything?** No, and it does not ask who you are.
+**Does it cost anything?** No, and you can play without telling us anything about you.
 
 **Can others read what I send?** No. Your line is only in the link you send, and we do not keep it. Whoever has the link can read it.
+
+**What is “Send it back to me”?** From 20 December to the end of January you can leave an email address with your line. We send it to you once in June and once in December. The address is only for these two letters and is deleted afterwards; on the public wall others see no more than `j•••@g•••`.
 
 **What is “See what others typed”?** A public wall. Only what you put there yourself is on it, and you can take it back.
 

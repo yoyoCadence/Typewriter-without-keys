@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import test from 'node:test';
-import {hangs, type Wall} from '../src/shared';
+import {hangs, yearFor, type Wall} from '../src/shared';
 import server, {type Env} from '../src/worker';
-import {OBJECTIONS, OFTEN, blocked} from '../src/worker/rules';
+import {OBJECTIONS, OFTEN, SEALS, blocked} from '../src/worker/rules';
 
 const HERE = 'https://jianzi.example', KEY = 'the-owner', drizzle = new URL('../drizzle/', import.meta.url);
 /** What the server uses of D1, over the SQLite that Node has, with the same migrations. */
@@ -41,6 +41,18 @@ test('when enough different people object, a line is hidden; the owner sees why,
   for (let i = 3; i < 2 + OBJECTIONS; i++) await ask(`/letters/${id}/report`, {who: who(i)}); assert.notEqual((await wall()).letters[0].id, id); const seen = (await wall(key)).letters[0]; assert.deepEqual([seen.id, seen.hidden, seen.reports], [id, true, OBJECTIONS]);
   assert.equal((await ask(`/letters/${id}/show`, {who: who(1)})).status, 403); await ask(`/letters/${id}/show`, {who: who(1)}, key); assert.equal((await wall()).letters[0].id, id); await ask(`/letters/${id}/take`, {who: who(9)}, key); assert.notEqual((await wall()).letters[0].id, id);
   for (let i = 1; i < 9; i++) await ask('/letters/10/report', {who: who(i)}); assert.ok((await wall()).letters.some((l) => l.id === 10), 'the maker\'s own stay');
+});
+test('a line to be sent back is kept with its address, which only the owner sees whole', async () => {
+  const {ask, wall, lite} = site(), key = {'x-owner-key': KEY}, email = 'Somebody.New@Example.com', sealed = await ask('/capsules', {who: who(1), words: '新年新希望', email: ` ${email} `, tongue: 'zh'}); assert.deepEqual([sealed.status, sealed.sealed], [201, 's•••@e•••']);
+  assert.equal((await wall()).letters.length, 10, 'it does not hang on the wall by that'); const {id} = await ask('/letters', {who: who(1), words: '新年新希望', how: 'type'}); await ask('/letters', {who: who(2), words: '新年新希望', how: 'type'}); const [other, mine] = (await wall()).letters; assert.deepEqual([mine.id, mine.sealed, other.sealed], [id, 's•••@e•••', undefined]);
+  const all = JSON.stringify([sealed, await wall(), await ask('/wall?before=99')]).toLowerCase(); assert.ok(!all.includes('somebody') && !all.includes('example')); for (const headers of [{}, {'x-owner-key': 'guess'}] as Record<string, string>[]) {const no = await ask('/capsules', undefined, headers); assert.equal(no.status, 403); assert.ok(!('capsules' in no));}
+  assert.equal((await wall(key)).letters[1].sealed, 's•••@e•••', 'not even the owner has it on the wall'); const {capsules} = await ask('/capsules', undefined, key); assert.equal(capsules.length, 1); assert.deepEqual([capsules[0].words, capsules[0].email, capsules[0].tongue], ['新年新希望', email.toLowerCase(), 'zh']); assert.ok(!('who' in capsules[0]));
+  await ask('/capsules', {who: who(1), words: '新年新希望', email: 'b@c.tw'}); assert.deepEqual(lite.prepare('SELECT email FROM capsules').all().map((r) => r.email), ['b@c.tw'], 'the same line again only changes the address'); await ask('/capsules/take', {who: who(2), words: '新年新希望'}); assert.equal((await ask('/capsules', undefined, key)).capsules.length, 1, 'nobody takes back another\'s'); await ask('/capsules/take', {who: who(1), words: '新年新希望'}); assert.equal((await ask('/capsules', undefined, key)).capsules.length, 0); assert.equal((await wall()).letters[1].sealed, undefined);
+});
+test('what is no address is not kept, and nobody\'s letter box can be filled', async () => {
+  const {ask} = site(); for (const email of ['', 'me', 'me@', '@x.tw', 'a b@x.tw', 'a@x', '=1+1@x.tw', 'a@x.tw,b@x.tw', '<a@x.tw>', 'a@-x.tw', `${'a'.repeat(200)}@x.tw`, 7, null]) assert.equal((await ask('/capsules', {who: who(1), words: '平安', email})).why, 'email', String(email)); assert.equal((await ask('/capsules', {who: who(1), words: '你好！', email: 'a@x.tw'})).status, 400);
+  let n = 0; for (let i = 0; i < SEALS + 3; i++) if ((await ask('/capsules', {who: who(i + 1), words: '平安', email: 'a@x.tw'})).status === 201) n++; assert.equal(n, SEALS); assert.equal((await ask('/capsules', {who: who(1), words: '平安', email: 'a@x.tw'})).status, 201, 'but one\'s own can be changed');
+  assert.deepEqual([yearFor(new Date(2026, 11, 19)), yearFor(new Date(2026, 11, 31)), yearFor(new Date(2027, 0, 1))], [2026, 2027, 2027]);
 });
 test('nobody is the owner without the key, or where none has been set', async () => {
   const wrong = {'x-owner-key': 'guess'}; assert.equal((await site().ask('/wall', undefined, wrong)).status, 403); for (const OWNER_KEY of [undefined, '']) for (const k of ['', 'undefined', KEY]) assert.notEqual((await site({OWNER_KEY}).wall({'x-owner-key': k}) as any).letters?.[0].hidden, false);

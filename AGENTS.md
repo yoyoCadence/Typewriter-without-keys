@@ -29,12 +29,13 @@ If the host wants another layout, change `vite.config.ts` and nothing else. Keep
 - **Access: public**, without signing in. People arrive from links that friends send them.
 
 ## After deploying, check
-1. `/api/wall` answers with ten letters. `{"why":"closed"}` means that the database is not bound or the migrations have not run.
+1. `/api/wall` answers with letters (ten on a new database). `{"why":"closed"}` means that the database is not bound or not all migrations in `drizzle/` have run: the page needs `0002_capsules.sql` too.
 2. The source of `/` has `og:image` with the whole public address of the site. If it says only `/preview.jpg`, or names another host, put the whole address into `index.html` by hand.
 3. Type a line, open the link it gives in a private window, and hang one on the wall and take it off again.
 
 ## Rules to keep
 - A line sent to a friend stands after the `#` of its link and is never sent to the server. Do not log it, store it or move it into the query.
+- Email addresses (table `capsules`) leave the server whole only through `GET /api/capsules` with the owner's key, and nothing on the page speaks of that. Everywhere else they are covered as in `covered()`. Do not log them. The page promises one letter in June, one in December, and that the address is deleted after that; the site does not send them by itself. **Keep the same database at every deployment**, or the promises are lost.
 - Only what somebody hangs on the wall themselves is public. `/api/typed` takes a number, never the text.
 - The ten opening lines are marked as such (`opening = 1`, time 0) and are not counted. Do not invent visitors or counts.
 - Every text of the interface is in `src/page/tongue.ts`, in both languages.
