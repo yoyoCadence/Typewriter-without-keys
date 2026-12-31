@@ -100,7 +100,9 @@ Before there was a machine there was a drawing. Every line on it became metal.
 
 **Can others read what I type?** Yes. Every Chinese line goes up on the public wall, “See what others typed”, without your name. To take yours back, tap it on the wall and choose “Take off the wall”. If something is only for one person's eyes, do not type it here.
 
-**What does “Tell the world” do?** If you came from X it opens X; if you came from Threads it opens Threads. If we cannot tell, for example because a friend sent you the link, there is a button for each. Your line and its link are written there already. You look at it and post it yourself; we cannot post for you. On Android and on a computer it also downloads a picture of your line on a sheet of paper, to put with it if you like. An iPhone does not let a page save photos, so there it does not. In private chats like LINE or WhatsApp the link does not give it away: your friend has to open it. The sentence under your line is drawn at random each time; change it if you like.
+**How do I keep my line as a picture?** When it is typed, press “Save picture”. You see the picture first, and the red button saves it. On a phone you can also press and hold the picture.
+
+**What does “Tell the world” do?** If you came from X it opens X; if you came from Threads it opens Threads. If we cannot tell, for example because a friend sent you the link, there is a button for each. Your line and its link are written there already. You look at it and post it yourself; we cannot post for you. On Android and on a computer it also downloads a picture of your line on a sheet of paper, to put with it if you like. An iPhone does not let a page save photos by itself, so there you press “Save picture”. In private chats like LINE or WhatsApp the link does not give it away: your friend has to open it. The sentence under your line is drawn at random each time; change it if you like.
 
 **What is “I will do it”?** From 20 December to the end of January there is a red seal beside the typewriter once your line is typed. It opens a new post of your own, not a reply.
 

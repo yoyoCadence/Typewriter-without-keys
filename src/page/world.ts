@@ -5,7 +5,7 @@
  * Threads shows only the text of a link: so the line comes first in the text, and its picture is saved with the same press, for whoever
  * wants to put it there. Not on Apple's phones and tablets: they save a picture only through the menu for sharing, which asks again.
  */
-import {hangs, pack, type Totals} from '../shared';
+import {hangs, pack, pictureOf, type Totals} from '../shared';
 
 export type Place = 'threads' | 'x';
 const HOSTS: [Place, RegExp][] = [['threads', /(^|\.)(threads\.(com|net)|com\.instagram\.barcelona)$/], ['x', /(^|\.)(x\.com|twitter\.com|t\.co|com\.twitter\.android)$/]], APPS: [Place, RegExp][] = [['threads', /Barcelona/], ['x', /Twitter(?!bot)/]];
@@ -31,8 +31,18 @@ export const onX = (text: string, to: Partial<Totals>): string => page('https://
 /** Apple's phones and tablets. The tablets say that they are a Mac. */
 const apple = (): boolean => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 /** Where the server has the picture of a line, or null: there is one of what may hang on the wall. */
-export const pictureAt = (words: string): string | null => hangs(words) ? `/w/${pack(words)}.png` : null;
+export const pictureAt = (words: string): string | null => hangs(words) ? pictureOf(pack(words)) : null;
 let saved = '';
+/**
+ * For whoever asks for the picture. An iPhone puts it among the photos only through the menu for sharing, which wants the file itself at
+ * the moment of the press: so it is fetched before. Where there is no such menu, as in the browsers inside other apps, one can still press
+ * and hold the picture. Everywhere else it is a download.
+ */
+export function print(words: string, link: HTMLAnchorElement): 'share' | 'download' | 'hold' {
+  const at = pictureAt(words)!, name = link.download, can = (file: File) => !!navigator.canShare?.({files: [file]}); link.href = at; link.onclick = () => {saved = at;}; if (!apple()) return 'download'; if (!can(new File([], name, {type: 'image/png'}))) return 'hold';
+  let file: File | null = null; void fetch(at).then(async (r) => {if (r.ok) file = new File([await r.blob()], name, {type: 'image/png'});}, () => undefined);
+  link.onclick = (e) => {if (!file) return; e.preventDefault(); void navigator.share({files: [file]}).catch(() => undefined);}; return 'share';
+}
 /** Saves the picture of a line, once. By its address, not out of memory: the browsers inside other apps save nothing else. */
 export function savePicture(words: string): void {
   const at = pictureAt(words); if (!at || at === saved || apple()) return; saved = at;

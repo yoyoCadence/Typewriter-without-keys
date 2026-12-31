@@ -41,7 +41,7 @@ test('Threads and X open with the line, its meaning and its link in the text, un
     assert.deepEqual(says(onThreads(text, {visitors: 1, characters: 1})), ['https://www.threads.com/intent/post', {text}]); assert.deepEqual(says(onThreads(text, {visitors: 1, characters: 1, post: 'DKx1abcDE', postX: '200601234567'})), ['https://www.threads.com/intent/post', {text, reply_post_shortcode: 'DKx1abcDE'}]);
     assert.deepEqual(says(onX(text, {visitors: 1, characters: 1, post: 'DKx1abcDE'})), ['https://x.com/intent/tweet', {text}]); assert.deepEqual(says(onX(text, {visitors: 1, characters: 1, postX: '200601234567'})), ['https://x.com/intent/tweet', {text, in_reply_to: '200601234567'}]);
   }
-  assert.equal(pictureAt('身體健康！'), `/w/${pack('身體健康！')}.png`); assert.equal(pictureAt('打我0912345678'), null);
+  assert.equal(pictureAt('身體健康！'), `/w/${pack('身體健康！')}.png?2`); assert.equal(pictureAt('打我0912345678'), null);
 });
 test('whoever comes from X is led back to X, whoever comes from Threads to Threads, and a friend\'s link tells nothing of it', () => {
   const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', from = (address = PAGE, kept: string | null = null, referrer = '', agent = SAFARI) => cameFrom(address, kept, referrer, agent);

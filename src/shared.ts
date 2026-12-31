@@ -12,6 +12,8 @@ export const bare = (words: string): string => [...words].filter((c) => !MARKS.i
 export interface Hung {id: number; words: string; how: How; /** Milliseconds; 0 for the ones the maker hung there first. */ at: number; /** Whoever wrote it will be sent it again: their address, all but its first letters covered. */ sealed?: string; /** For the owner alone. */ hidden?: boolean; reports?: number}
 /** A line that is sent back to whoever wrote it, in June and in December of that year. Only the owner ever gets to see one. */
 export interface Capsule {id: number; words: string; email: string; year: number; tongue: string; at: number}
+/** Where the picture of a line is, by its packed characters. Browsers keep it for a year: whenever the picture looks different, the number goes up. */
+export const pictureOf = (packed: string): string => `/w/${packed}.png?2`;
 export interface Totals {visitors: number; characters: number; /** The owner's posts on Threads and on X, under which lines are put: the last part of their addresses. */ post?: string; postX?: string}
 export interface Wall extends Totals {letters: Hung[]; /** There are older ones. */ more: boolean}
 
