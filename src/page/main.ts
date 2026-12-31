@@ -2,7 +2,7 @@
 import type {LibraryModel} from '../machine/kit';
 import type {Act, Stage} from '../machine/stage';
 import {fullTray, type Tray} from '../machine/type';
-import {MOST, STANDS, address, bare, hangs, writes, type How, type Hung, type Totals} from '../shared';
+import {MOST, STANDS, address, bare, hangs, postIn, writes, type How, type Hung, type Posts, type Totals} from '../shared';
 import {letterIn, linkTo, type Letter} from './link';
 import {offered, wishing} from './season';
 import {CODE, FOLLOW} from './site';
@@ -16,6 +16,8 @@ type Whose = 'own' | 'friend' | 'wall';
 const OWN = '見字如面', el = <T extends HTMLElement = HTMLButtonElement>(id: string): T => document.getElementById(id) as T, put = (on: Element, text: string): void => {if (on.textContent !== text) on.textContent = text;};
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] => {const e = document.createElement(tag); e.append(...inside); return e;}, button = (press: () => void, ...inside: (Node | string)[]): HTMLButtonElement => {const b = make('button', ...inside); b.type = 'button'; b.onclick = press; return b;};
 const head = el('head'), cells = el('cells'), means = el('means'), field = el<HTMLInputElement>('words'), finds = el('finds'), slips = el('slips'), sure = el<HTMLDialogElement>('sure');
+/** The two posts of the owner's: which, its field, what is said of it, and on what. */
+const SPOTS = [['post', 'atThreads', 'nowThreads', 'Threads'], ['postX', 'atX', 'nowX', 'X']] as const; let led: Posts['at'] = {};
 /** Whether somebody comes from Threads or from X. The button that tells the world leads back there, and to Threads if nothing tells. */
 const from = origin();
 /** A longer text goes a little faster, or nobody would wait for it. */
@@ -53,13 +55,16 @@ function dress(): void {
   const {words} = letter, up = hung(); put(el('next'), whose === 'own' ? S.send : S.turn); put(el('other'), whose === 'own' ? S.change : whose === 'friend' ? S.pass : S.next);
   const post = el<HTMLAnchorElement>('post'), onto = from ?? 'threads', x = onto === 'x'; post.hidden = whose !== 'own'; put(post, S.world(year)); post.title = x ? 'X' : 'Threads'; post.href = (x ? onX : onThreads)(`${S.posts(words, year, !!(x ? totals.postX : totals.post))}\n${linkTo(location.href, letter, onto)}`, totals);
   el('next').classList.toggle('main', whose !== 'own');
-  el('place').hidden = !server.isOwner(); el<HTMLInputElement>('at').placeholder = el('at').ariaLabel = S.place;
+  el('place').hidden = !server.isOwner(); el('placeOff').hidden = !led.post && !led.postX; for (const [on, at, now] of SPOTS) {const a = el<HTMLAnchorElement>(now), to = led[on]; el<HTMLInputElement>(at).placeholder = S.place; put(a, S.led(!!to)); if (to) a.href = to; else a.removeAttribute('href');}
   const seal = el('seal'); seal.hidden = whose !== 'own' || !year || !totals.visitors || !writes(words, 'type'); put(seal, server.sealedBefore(words) ? S.unseal : S.seal); el<HTMLInputElement>('email').placeholder = el<HTMLInputElement>('email').ariaLabel = S.email;
   const object = el('object'); object.hidden = state !== 'done' || whose !== 'wall' || !hungAs; if (hungAs) put(object, server.isOwner() ? hungAs.hidden ? S.put : S.take : up ? S.unhang : S.report);
   const follow = el<HTMLAnchorElement>('follow'); if (FOLLOW) {follow.hidden = false; follow.href = (FOLLOW as {url: string}).url; put(follow, S.follow((FOLLOW as {name: string}).name));}
   const star = el<HTMLAnchorElement>('star'); if (CODE) {star.hidden = false; star.href = CODE; put(star, S.star);}
   tries(); look(); explain(); if (state === 'wall') for (const li of slips.children) (li as HTMLElement & {again?: () => void}).again?.();
 }
+/** For the owner: where the red button leads people now. What is set stands in its field, so that nobody forgets it, and an empty field means none. */
+function leads({post, postX, at}: Posts): void {totals = {...totals, post, postX}; led = at; for (const [on, field] of SPOTS) el<HTMLInputElement>(field).value = at[on] ?? '';}
+const place = (post: string, postX: string): void => void ask(el(post || postX ? 'placeGo' : 'placeOff'), async () => leads(await server.place(post, postX)), () => led.post || led.postX ? S.placed : S.unplaced);
 /** Which letter on the wall is this one, if this browser hung it. */
 const hung = (): number | null => server.hungBefore(letter.words);
 
@@ -158,14 +163,17 @@ el<HTMLFormElement>('capsule').onsubmit = (e) => {
   e.preventDefault(); const typed = el<HTMLInputElement>('email').value, year = wishing(new Date()) ?? new Date().getFullYear(), {words} = letter; if (!address(typed)) {say(() => S.no.email); el('email').focus(); return;}
   void ask(el('sealGo'), async () => {await server.seal(words, typed, tongue); show('done');}, () => S.sealed(year));
 };
-el<HTMLFormElement>('place').onsubmit = (e) => {e.preventDefault(); const at = el<HTMLInputElement>('at').value.trim(); void ask(el('placeGo'), async () => {const {post, postX} = await server.place(at); totals = {...totals, post, postX};}, () => at ? S.placed : S.unplaced);};
+el<HTMLFormElement>('place').onsubmit = (e) => {
+  e.preventDefault(); const [post, postX] = SPOTS.map(([, at]) => el<HTMLInputElement>(at).value.trim()), wrong = SPOTS.find(([on], i) => {const said = [post, postX][i]; return said && postIn(said)?.on !== on;});
+  if (wrong) {say(() => S.notThere(wrong[3])); el(wrong[1]).focus(); return;} place(post, postX);
+}; el('placeOff').onclick = () => place('', '');
 el('object').onclick = () => {const l = hungAs!, up = hung(); void ask(el('object'), async () => {if (server.isOwner()) {await (l.hidden ? server.show(l.id) : server.take(l.id)); l.hidden = !l.hidden;} else if (up) {await server.take(up); hungAs = null; void pass();} else {await server.report(l.id); hungAs = null;}}, () => server.isOwner() ? l.hidden ? S.taken : S.putBack : up ? S.unhung : S.reported);};
 setInterval(watch, 100);
 
 /** Begins with what the address says: a friend's letter, the owner's key, or an empty sheet. */
 async function begin(): Promise<void> {
   const sent = letterIn(location.href); field.value = sent ? '' : server.keep.get('words') ?? ''; if (sent) {void play(sent, 'friend'); return;} show('write');
-  if (location.hash === '#owner') {const key = window.prompt(S.key); history.replaceState(null, '', '/'); if (key) try {await server.own(key); void visitWall();} catch (error) {fault(error);}}
+  if (location.hash === '#owner') {const key = window.prompt(S.key); history.replaceState(null, '', '/'); if (key) try {leads(await server.own(key)); void visitWall();} catch (error) {fault(error);}}
 }
 void speak(tongue).then(begin); window.addEventListener('hashchange', () => {if (location.hash.length > 1) void begin();});
 void server.visit().then((t) => {totals = t; if (state === 'write' && !spoken()) quiet(); dress();}, () => undefined); void pass();

@@ -4,7 +4,7 @@
  * kept with their address, and only the owner gets to see that.
  */
 import type {D1Database} from '@cloudflare/workers-types';
-import {MOST, address, bare, hangs, postIn, unpack, writes, yearFor, type Capsule, type How, type Hung, type Totals, type Wall} from '../shared';
+import {MOST, address, bare, hangs, postIn, unpack, writes, yearFor, type Capsule, type How, type Hung, type Posts, type Totals, type Wall} from '../shared';
 import {picture} from './picture';
 import {OBJECTIONS, OFTEN, SEALS, blocked, covered} from './rules';
 
@@ -72,9 +72,15 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     const me = await known(db, request, b.who); await often(db, me, 'hang'); const twin = await db.prepare('SELECT id FROM letters WHERE who = ? AND words = ? AND hidden = 0').bind(me.who, words).first<number>('id'); if (twin !== null) return json({id: twin});
     const id = await db.prepare('INSERT INTO letters (words, how, at, who) VALUES (?, ?, ?, ?) RETURNING id').bind(words, how, Date.now(), me.who).first<number>('id'); return json({id}, 201);
   }
-  if (method === 'POST' && path === '/post') { // Under which posts on Threads and X people are led to put their lines; none, and they write one of their own
-    if (!owner) throw new No(403, 'owner'); const {url: where} = await body(request), post = typeof where === 'string' ? postIn(where) : null; if (!post && where !== '') throw new No(400, 'post');
-    await (post ? db.prepare('INSERT INTO secrets (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = ?2').bind(post.on, post.id) : db.prepare("DELETE FROM secrets WHERE name IN ('post', 'postX')")).run(); return json(await totals(db));
+  if ((method === 'GET' || method === 'POST') && path === '/post') { // Under which posts on Threads and X people are led to put their lines; where there is none, they write one of their own
+    if (!owner) throw new No(403, 'owner');
+    if (method === 'POST') { // Both at once, and an empty one is taken away
+      const b = await body(request), posts = (['post', 'postX'] as const).flatMap((on) => {const said = b[on]; if (typeof said !== 'string') throw new No(400, 'post'); if (!said.trim()) return []; const p = postIn(said); if (p?.on !== on) throw new No(400, 'post'); return [p];});
+      await db.batch([db.prepare("DELETE FROM secrets WHERE name IN ('post', 'postX', 'postAt', 'postXAt')"), ...posts.flatMap((p) => [[p.on, p.id], [`${p.on}At`, p.at]]).map(([name, value]) => db.prepare('INSERT INTO secrets (name, value) VALUES (?1, ?2)').bind(name, value))]);
+    }
+    const t = await totals(db), {results} = await db.prepare("SELECT name, value FROM secrets WHERE name IN ('postAt', 'postXAt')").all<{name: string; value: string}>();
+    const whole = (on: 'post' | 'postX', short: string) => {const id = t[on], at = results.find((r) => r.name === `${on}At`)?.value ?? ''; return id && {[on]: postIn(at)?.id === id ? at : short + id};}; // One that was set before the address was kept has a short one
+    return json({...t, at: {...whole('post', 'https://www.threads.com/t/'), ...whole('postX', 'https://x.com/i/status/')}} satisfies Posts);
   }
   if (method === 'GET' && path === '/capsules') {if (!owner) throw new No(403, 'owner'); const {results} = await db.prepare('SELECT id, words, email, year, tongue, at FROM capsules ORDER BY id').all<Capsule>(); return json({capsules: results});}
   if (method === 'POST' && path === '/capsules') { // To be sent again in June and in December. The same line again only changes the address

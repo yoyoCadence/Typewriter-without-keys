@@ -34,7 +34,7 @@ If the host wants another layout, change `vite.config.ts` and nothing else. Keep
 2. The source of `/` has `og:image` with the whole public address of the site. If it says only `/preview.jpg`, or names another host, put the whole address into `index.html` by hand.
 3. `/w/5paw5bm05b-r5qiC` opens the page and types 新年快樂, and `/w/5paw5bm05b-r5qiC.png` is a picture of 1200 × 630 with these four characters on a sheet of paper. If it leads to `/preview.jpg` instead, the Worker cannot read `letter.bin` or `letter-type.bin`.
 4. Type a line, open the link it gives in a private window, and see that it hangs on the wall and can be taken off there.
-5. `/#owner` asks for the key, and then shows a field for the address of a post on Threads or X. The owner fills that in after posting, once for each: do not put anything there.
+5. `/#owner` asks for the key, and then shows two fields, for the address of a post on Threads and of one on X, with what is set now. The owner fills them in after posting: do not change anything there.
 6. `/?from=x`: type a line, and the red button leads to `x.com/intent/tweet`. With `/?from=threads` it leads to `www.threads.com/intent/post`. Do not post anything there.
 
 ## Rules to keep

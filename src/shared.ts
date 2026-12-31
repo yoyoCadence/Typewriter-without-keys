@@ -25,11 +25,13 @@ export const pack = (words: string): string => btoa(String.fromCharCode(...new T
 export function unpack(text: string): string | null {
   try {return new TextDecoder('utf-8', {fatal: true, ignoreBOM: false}).decode(Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));} catch {return null;}
 }
-/** Which post an address leads to, on Threads or on X, or null. */
-export function postIn(address: string): {on: 'post' | 'postX'; id: string} | null {
+/** Which post an address leads to, on Threads or on X, or null; and that address without what the apps hang on it. */
+export function postIn(address: string): {on: 'post' | 'postX'; id: string; at: string} | null {
   const at = address.trim(), threads = /^(?:https:\/\/)?(?:www\.)?threads\.(?:com|net)\/(?:@[\w.]+\/post|t)\/([\w-]{5,40})(?:[/?#]|$)/.exec(at), x = /^(?:https:\/\/)?(?:(?:www|mobile)\.)?(?:x|twitter)\.com\/(?:i\/web|i|\w{1,20})\/status\/(\d{5,25})(?:[/?#]|$)/.exec(at);
-  return threads ? {on: 'post', id: threads[1]} : x ? {on: 'postX', id: x[1]} : null;
+  const found = threads ?? x; return found && {on: threads ? 'post' : 'postX', id: found[1], at: `https://${found[0].replace(/^https:\/\//, '').replace(/[/?#]$/, '')}`};
 }
+/** What only the owner sees: the whole addresses of these posts. */
+export interface Posts extends Totals {at: {post?: string; postX?: string}}
 /** The year that a wish made now is for: in the last days of December already the next one. */
 export const yearFor = (now: Date): number => now.getFullYear() + (now.getMonth() === 11 && now.getDate() >= 20 ? 1 : 0);
 /** An address that a letter can go to, or null. */
