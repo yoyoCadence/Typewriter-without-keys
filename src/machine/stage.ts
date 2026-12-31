@@ -26,8 +26,15 @@ export class Stage {
     this.controls = new OrbitControls(this.camera, mount); this.controls.enableDamping = true; this.controls.enablePan = false; this.controls.maxPolarAngle = Math.PI * 0.52; this.controls.addEventListener('start', () => {this.spin = false;});
     this.timer.connect(document); new ResizeObserver(() => this.resize()).observe(mount); this.resize(); this.draw();
   }
+  /** What stood here before goes when the new one has been drawn once: they share their programs, which would otherwise be made anew. */
+  private gone: LibraryModel[] = []; private waits = 1; private begun = false;
+  /** Whether it is still getting ready. Then nothing is drawn, and what was drawn last stays. */
+  get busy(): boolean {return this.waits > 0;}
+  /** Makes the programs for what is shown beside the page, which goes on answering, and then draws. */
+  async ready(): Promise<void> {if (this.begun) this.waits++; this.begun = true; try {await this.renderer.compileAsync(this.scene, this.camera);} finally {this.waits--;} if (!this.busy) this.render();}
+  private render(): void {this.renderer.render(this.scene, this.camera); for (const m of this.gone.splice(0)) m.dispose();}
   show(model: LibraryModel, acts: readonly Act[]): void {
-    this.model?.dispose(); this.model?.root.removeFromParent(); this.model = model; this.time = 0; this.acts = acts; this.asked = {}; this.levels = Object.fromEntries(acts.map((a) => [a.id, 0]));
+    if (this.model) {this.model.root.removeFromParent(); this.gone.push(this.model);} this.model = model; this.time = 0; this.acts = acts; this.asked = {}; this.levels = Object.fromEntries(acts.map((a) => [a.id, 0]));
     model.root.traverse((o) => {if (o instanceof THREE.Mesh && !(o.material as THREE.Material).transparent) o.castShadow = o.receiveShadow = true;}); this.turntable.rotation.y = 0; this.turntable.add(model.root); model.pose(0, 0, this.levels); this.home();
   }
   /** Goes at once to what is asked, without the way there. */
@@ -53,15 +60,15 @@ export class Stage {
   }
   private resize(): void {
     const w = this.mount.clientWidth, h = this.mount.clientHeight; if (!w || !h) return; this.renderer.setSize(w, h); const before = this.camera.aspect; this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (Math.abs(before - this.camera.aspect) > 0.2) this.home();
-    this.renderer.render(this.scene, this.camera); // A new size wipes the picture: without this the page would blink
+    if (!this.busy) this.render(); // A new size wipes the picture: without this the page would blink
   }
   private draw = (): void => {
-    requestAnimationFrame(this.draw); this.timer.update(); const dt = Math.min(0.1, this.timer.getDelta()), model = this.model;
+    requestAnimationFrame(this.draw); this.timer.update(); const dt = Math.min(0.1, this.timer.getDelta()), model = this.model; if (this.busy) return;
     if (model) {
       this.time += dt; for (const {id, seconds, back} of this.acts) {const to = this.asked[id] ?? 0, now = this.levels[id], stride = dt / (to < now ? back ?? seconds : seconds); this.levels[id] = now + THREE.MathUtils.clamp(to - now, -stride, stride);}
       model.pose(0, this.time, this.levels); this.follow(dt); if (this.spin) this.turn(dt); this.controls.update(dt);
     }
-    this.renderer.render(this.scene, this.camera);
+    this.render();
   };
 }
 const Y = new THREE.Vector3(0, 1, 0), AWAY: Close = {much: 0, at: [0, 0, 0], wide: 1, over: 0, round: 0};

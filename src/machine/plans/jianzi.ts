@@ -58,6 +58,12 @@ export const JIANZI = {
 
 /** The four pieces that are written with stand near the middle, where the hand finds what it needs most: row, column. */
 export const PLACES: P[] = [[17, 30], [10, 41], [19, 45], [12, 28]];
+/** Where on the paper each character of a text stands, and last where the next one would. Up to twelve are one column. More of them go on in the next where a mark ends a clause, in three columns at most; where that cannot be, in two that are as long as each other. */
+export function columns(text: string): {col: number; row: number}[] {
+  const n = [...text].length, half = Math.ceil(n / 2), long: number[] = []; for (const clause of text.match(/[\p{L}\p{N}]+[^\p{L}\p{N}]*|[^\p{L}\p{N}]+/gu) ?? []) {const l = [...clause].length; if (long.length && long.at(-1)! + l <= DOWN) long[long.length - 1] += l; else long.push(l);}
+  const each = n <= DOWN ? [n] : long.length <= 3 && Math.max(...long) <= DOWN ? long : [half, n - half], at = each.flatMap((l, col) => Array.from({length: l}, (_, row) => ({col, row}))), last = at[n - 1]; return [...at, {col: last.col, row: last.row + 1}];
+}
+const DOWN = 12;
 /** Where in the tray (what each place of it says, row by row) the characters of a text are taken from: each from the place with it nearest to the middle, and once more from there if it comes again. One the tray does not have is put in the free place nearest to the middle, the four above first. */
 export function seek(text: string, tray: readonly string[]): P[] {
   const {rows, cols} = TYPE, far = ([r, c]: P) => Math.hypot(r - rows / 2 + 0.5, c - cols / 2 + 0.5), places = tray.map((_, i): P => [Math.floor(i / cols), i % cols]), nearest = (keep: (i: number) => boolean) => places.filter((_, i) => keep(i)).sort((a, b) => far(a) - far(b));

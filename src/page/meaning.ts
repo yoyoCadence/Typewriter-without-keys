@@ -1,4 +1,5 @@
 /** Chinese for those who cannot read it: what a line says, and which characters say what somebody has in mind. */
+import {bare} from '../shared';
 import {MEANINGS} from './meanings';
 import {LINES, WORDS} from './words';
 
@@ -13,7 +14,7 @@ export function read(text: string): Gloss[] {
   const all = [...text], out: Gloss[] = []; for (let i = 0; i < all.length;) {let n = Math.min(3, all.length - i); while (n > 1 && !PARTS.has(all.slice(i, i + n).join(''))) n--; const words = all.slice(i, i + n).join(''); out.push(PARTS.get(words) ?? EACH.get(words) ?? {words, pinyin: '', english: ''}); i += n;} return out;
 }
 /** What the whole of a line says, where somebody has put it into English. */
-export const says = (text: string): Gloss | null => WHOLE.get(text) ?? null;
+export const says = (text: string): Gloss | null => WHOLE.get(bare(text)) ?? null;
 /** The sound of each character, under which it can be spelt out. */
 export const sounds = (text: string): string[] => {const whole = WHOLE.get(text); return whole ? whole.pinyin.split(' ') : read(text).flatMap(({words, pinyin}) => {const p = pinyin.split(' '); return [...words].map((_, i) => p[i] ?? '');});};
 

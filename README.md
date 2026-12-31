@@ -96,11 +96,11 @@ Before there was a machine there was a drawing. Every line on it became metal.
 
 **Does it cost anything?** No, and you can play without telling us anything about you.
 
-**Can others read what I send?** No. Your line is only in the link you send, and we do not keep it. Whoever has the link can read it.
+**Can others read what I type?** Yes. Every Chinese line goes up on the public wall, “See what others typed”, without your name. To take yours back, tap it on the wall and choose “Take off the wall”. If something is only for one person's eyes, do not type it here.
 
 **What is “Send it back to me”?** From 20 December to the end of January you can leave an email address with your line. We send it to you once in June and once in December. The address is only for these two letters and is deleted afterwards; on the public wall others see no more than `j•••@g•••`.
 
-**What is “See what others typed”?** A public wall. Only what you put there yourself is on it, and you can take it back.
+**What is “See what others typed”?** The public wall, and the best part: everyone's lines hang there. Tap one and the machine types it for you.
 
 <br>
 

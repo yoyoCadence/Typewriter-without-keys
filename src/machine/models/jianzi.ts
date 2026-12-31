@@ -1,7 +1,7 @@
 /** 見字: the Chinese typewriter, drawn in public/drawing.svg from the numbers in plans/jianzi.ts, which also say how its pantograph, its arm and its paper go. */
 import * as THREE from 'three';
 import {CASE, CHARACTERS, strokesOf, type Cutter} from '../glyphs';
-import {JIANZI as X, PLACES, folded, inkAside, inkWheel, onArm, onPlaten, pantograph, seat, seek, stroke, travel, written} from '../plans/jianzi';
+import {JIANZI as X, PLACES, columns, folded, inkAside, inkWheel, onArm, onPlaten, pantograph, seat, seek, stroke, travel, written} from '../plans/jianzi';
 import type {Vec} from '../plans/types';
 import type {Tray} from '../type';
 import {Part, V, blend, block, clamp, finish, gear, ink, layers, lerp, many, matter, noise, random, rod, run, sheetOf, slab, smootherstep, smoothstep, tube, turned, type LibraryModel, type Paint} from '../kit';
@@ -20,27 +20,48 @@ const CELL = 56, ACROSS = Math.ceil(Math.sqrt(CHARACTERS.length)), SIZE = CELL *
 /** Which part of the picture shows a character: from (u, v) to (u, v). */
 type Shows = (c: string) => [number, number, number, number];
 /** How high each place of the picture stands, 0 to 1, and where in it each character is: every character once, and other words than its own in the places its own have. */
-function byHand(words: string, cutter: Cutter): {high: Float32Array; wide: number; shows: Shows} {
+function byHand(words: string, cutter: Cutter): Pictures & {wide: number; shows: Shows} {
   const high = new Float32Array(SIZE * SIZE), own = [...X.words], other = [...words]; if (other.length !== own.length) throw new Error('The small case writes four characters');
   CHARACTERS.forEach((c, i) => (own.includes(c) ? cutter : CASE).print(own.includes(c) ? other[own.indexOf(c)] : c, CELL, (x, y, v) => {high[(Math.floor(i / ACROSS) * CELL + y) * SIZE + i % ACROSS * CELL + x] = v;}, 1.12, 0.1));
-  return {high, wide: SIZE, shows: (c) => {const k = CHARACTERS.indexOf(c), u = k % ACROSS, v = Math.floor(k / ACROSS), n = 1 / ACROSS; return [u * n, v * n, (u + 1) * n, (v + 1) * n];}};
+  const cut = {color: new Uint8Array(high.length * 4), normal: new Uint8Array(high.length * 4)}; engrave(high, SIZE, 0, 0, SIZE, SIZE, cut);
+  return {...cut, wide: SIZE, shows: (c) => {const k = CHARACTERS.indexOf(c), u = k % ACROSS, v = Math.floor(k / ACROSS), n = 1 / ACROSS; return [u * n, v * n, (u + 1) * n, (v + 1) * n];}};
 }
 /** The same for the full tray; what is written stands under it once more, twice as large, for the eye comes close to that: `#0` is its first character. */
-function fromTray(words: string, {characters, sheet}: Tray): {high: Float32Array; wide: number; shows: Shows} {
-  const {cell, across, word} = FULL, all = [...words], wide = cell * across, rows = Math.ceil(characters.length / across) * cell, high = new Float32Array(wide * (rows + word)), line = sheet(all, word, all.length), index = new Map(characters.map((c, i) => [c, i])), tall = rows + word;
-  high.set(sheet(characters, cell, across)); for (let y = 0; y < word; y++) high.set(line.subarray(y * word * all.length, (y + 1) * word * all.length), (rows + y) * wide);
-  return {high, wide, shows: (c) => {
-    if (c[0] === '#') {const i = Number(c.slice(1)); return [i * word / wide, rows / tall, (i + 1) * word / wide, 1];}
+function fromTray(words: string, tray: Tray): Cut & {wide: number; shows: Shows} {
+  const {characters, sheet} = tray, {cell, across, word} = FULL, all = [...words], wide = cell * across, rows = Math.ceil(characters.length / across) * cell, big = Math.min(word, Math.floor(wide / all.length)), line = sheet(all, big, all.length), index = new Map(characters.map((c, i) => [c, i])), tall = rows + word;
+  let cut = LAID.get(tray); if (!cut) {const work = cutting(tray); let step = work.next(); while (!step.done) step = work.next(); cut = step.value;}
+  const high = new Float32Array(wide * (word + 2)); high.set(cut.last); for (let y = 0; y < big; y++) high.set(line.subarray(y * big * all.length, (y + 1) * big * all.length), (y + 2) * wide); engrave(high, wide, rows - 2, rows - 1, tall, tall, cut);
+  return {...cut, wide, shows: (c) => {
+    if (c[0] === '#') {const i = Number(c.slice(1)); return [i * big / wide, rows / tall, (i + 1) * big / wide, (rows + big) / tall];}
     const i = index.get(c); if (i === undefined) throw new Error(`Not in the tray: ${c}`); const x = i % across * cell, y = Math.floor(i / across) * cell; return [x / wide, y / tall, (x + cell) / wide, (y + cell) / tall];
   }};
 }
-/** Bright strokes that stand out of dark metal. The same picture, seen only where there are strokes, is ink on paper. */
-function specimen({high, wide}: {high: Float32Array; wide: number}): {map: THREE.DataTexture; normalMap: THREE.DataTexture} {
-  const tall = high.length / wide, color = new Uint8Array(high.length * 4), normal = new Uint8Array(high.length * 4), [low, top] = ['#4a4f57', '#e4e8ec'].map((c) => {const k = ink(c); return [k.r, k.g, k.b];});
-  for (let j = 0; j < tall; j++) for (let i = 0; i < wide; i++) {
-    const o = j * wide + i, v = high[o], worn = v ? 0.92 + 0.08 * noise(i * 0.09, j * 0.09, 3) : 1; for (let k = 0; k < 3; k++) color[o * 4 + k] = SCREEN[(low[k] + (top[k] * worn - low[k]) * v) * 2047 | 0]; color[o * 4 + 3] = v * 255;
-    const dx = (high[o - (i ? 1 : 0)] - high[o + (i + 1 < wide ? 1 : 0)]) * 1.6, dy = (high[j ? o - wide : o] - high[j + 1 < tall ? o + wide : o]) * 1.6, l = 127.5 / Math.hypot(dx, dy, 1); normal[o * 4] = 128 + dx * l; normal[o * 4 + 1] = 128 + dy * l; normal[o * 4 + 2] = 127.5 + l; normal[o * 4 + 3] = 255;
+interface Pictures {color: Uint8Array<ArrayBuffer>; normal: Uint8Array<ArrayBuffer>}
+interface Cut extends Pictures {/** How high the last two rows stand, for what is cut under them. */ last: Float32Array}
+/** The pieces of a tray are cut once. Only the line that is written changes, and is cut again into the same pictures: they take 40 MB, too much for a phone to have twice. */
+const LAID = new WeakMap<Tray, Cut>();
+/** Cuts one row of the tray after the other, and can be left in between. */
+function* cutting(tray: Tray): Generator<void, Cut, void> {
+  const {characters, sheet} = tray, {cell, across, word} = FULL, wide = cell * across, n = Math.ceil(characters.length / across), tall = n * cell + word, cut: Cut = {color: new Uint8Array(wide * tall * 4), normal: new Uint8Array(wide * tall * 4), last: new Float32Array(wide * 2)};
+  for (let r = 0; r < n; r++) {
+    const high = new Float32Array(wide * (cell + 2)); high.set(cut.last); high.set(sheet(characters.slice(r * across, (r + 1) * across), cell, across), wide * 2); engrave(high, wide, r * cell - 2, Math.max(0, r * cell - 1), (r + 1) * cell - 1, tall, cut); cut.last = high.slice(wide * cell); yield;
   }
+  LAID.set(tray, cut); return cut;
+}
+/** Does that ahead of time, a little at once, so that the page goes on answering. */
+export async function layOut(tray: Tray, tell: (share: number) => void = () => undefined): Promise<void> {
+  if (LAID.has(tray)) return; let since = performance.now(), n = 0; for (const _ of cutting(tray)) {n++; if (performance.now() - since > 12) {tell(n * FULL.across / tray.characters.length); await new Promise((go) => setTimeout(go)); since = performance.now();}}
+}
+/** Bright strokes that stand out of dark metal, from one row of the picture to before another; `high` begins at the row `start`. The same picture, seen only where there are strokes, is ink on paper. */
+function engrave(high: Float32Array, wide: number, start: number, from: number, to: number, tall: number, {color, normal}: Pictures): void {
+  const [low, top] = ['#4a4f57', '#e4e8ec'].map((c) => {const k = ink(c); return [k.r, k.g, k.b];});
+  for (let j = from; j < to; j++) for (let i = 0; i < wide; i++) {
+    const at = j * wide + i, o = at - start * wide, v = high[o], worn = v ? 0.92 + 0.08 * noise(i * 0.09, j * 0.09, 3) : 1; for (let k = 0; k < 3; k++) color[at * 4 + k] = SCREEN[(low[k] + (top[k] * worn - low[k]) * v) * 2047 | 0]; color[at * 4 + 3] = v * 255;
+    const dx = (high[o - (i ? 1 : 0)] - high[o + (i + 1 < wide ? 1 : 0)]) * 1.6, dy = (high[j ? o - wide : o] - high[j + 1 < tall ? o + wide : o]) * 1.6, l = 127.5 / Math.hypot(dx, dy, 1); normal[at * 4] = 128 + dx * l; normal[at * 4 + 1] = 128 + dy * l; normal[at * 4 + 2] = 127.5 + l; normal[at * 4 + 3] = 255;
+  }
+}
+function specimen({color, normal, wide}: Pictures & {wide: number}): {map: THREE.DataTexture; normalMap: THREE.DataTexture} {
+  const tall = color.length / 4 / wide;
   const make = (data: Uint8Array<ArrayBuffer>, space: THREE.ColorSpace) => {const t = new THREE.DataTexture(data, wide, tall); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = space; t.needsUpdate = true; return t;};
   return {map: make(color, THREE.SRGBColorSpace), normalMap: make(normal, THREE.NoColorSpace)};
 }
@@ -180,11 +201,11 @@ export function createJianzi(text: string = X.words, cutter: Cutter = CASE, full
 
   // -- The letter ------------------------------------------------------------------------------------------------------------------------------------
   const ROWS = 72, stuff = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.92, side: THREE.DoubleSide, map: ruled()}), leaf = new THREE.BufferGeometry(); stuff.name = 'letter_paper'; {const uv: number[] = [], idx: number[] = []; for (let i = 0; i <= ROWS; i++) for (const u of [0, 1]) uv.push(u, 1 - i / ROWS); for (let i = 0; i < ROWS; i++) {const a = i * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2);} leaf.setAttribute('position', new THREE.BufferAttribute(new Float32Array((ROWS + 1) * 6), 3)); leaf.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((ROWS + 1) * 6), 3)); leaf.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); leaf.setIndex(idx);}
-  const letter = new THREE.Mesh(leaf, stuff), said = new Faces(letters.length, shows); letter.name = 'Letter'; letter.frustumCulled = false; letter.castShadow = letter.receiveShadow = true; body.add(letter); letters.forEach((_, i) => said.says(i, sign(i))); const words2 = said.mesh('Letter_Words', printed); body.add(words2); const first = K.start; // The first column is as far from the paper's right edge as this leaves it
+  const letter = new THREE.Mesh(leaf, stuff), said = new Faces(letters.length, shows); letter.name = 'Letter'; letter.frustumCulled = false; letter.castShadow = letter.receiveShadow = true; body.add(letter); letters.forEach((_, i) => said.says(i, sign(i))); const words2 = said.mesh('Letter_Words', printed); body.add(words2); const first = K.start, stands = columns(text), long = Math.max(...stands.slice(0, -1).map((s) => s.row)) + 1; // The first column is as far from the paper's right edge as this leaves it; `long`: how many stand in the longer one
   /** Draws the paper: `where` says for a place up it (-0.5 to 0.5) and across it (millimetres to its right) where it is, and which way its front looks there. */
   const spread = (where: (v: number, right: number) => {at: Vec; look: Vec}, count: number): void => {
     const p = leaf.attributes.position, n = leaf.attributes.normal; for (let i = 0; i <= ROWS; i++) for (const s of [0, 1]) {const {at: q, look} = where(i / ROWS - 0.5, (s - 0.5) * O.wide); p.setXYZ(i * 2 + s, ...q); n.setXYZ(i * 2 + s, ...look);} p.needsUpdate = n.needsUpdate = true;
-    for (let i = 0; i < said.count; i++) {const v = 0.5 - (O.first + i * O.line) / O.long, right = first, {at: q, look} = where(v, right), a = where(v + 0.6 / O.long, right).at, b = where(v - 0.6 / O.long, right).at, r0 = where(v, right + 1).at, s = i < count ? 1.3 : 0, up = V(a[0] - b[0], a[1] - b[1], a[2] - b[2]).normalize().multiplyScalar(s); said.lies(i, [0, 1, 2].map((k) => q[k] + look[k] * 0.07) as Vec, [0, 1, 2].map((k) => (r0[k] - q[k]) * s) as Vec, [up.x, up.y, up.z], look);} said.changed();
+    for (let i = 0; i < said.count; i++) {const v = 0.5 - (O.first + stands[i].row * O.line) / O.long, right = first - stands[i].col * O.rule, {at: q, look} = where(v, right), a = where(v + 0.6 / O.long, right).at, b = where(v - 0.6 / O.long, right).at, r0 = where(v, right + 1).at, s = i < count ? 1.3 : 0, up = V(a[0] - b[0], a[1] - b[1], a[2] - b[2]).normalize().multiplyScalar(s); said.lies(i, [0, 1, 2].map((k) => q[k] + look[k] * 0.07) as Vec, [0, 1, 2].map((k) => (r0[k] - q[k]) * s) as Vec, [up.x, up.y, up.z], look);} said.changed();
   };
   // The envelope: its face with a red frame, a stamp and to whom it goes; its back with the flap
   const mail = group('Envelope'), [ew, eh] = [M2.wide / 2, M2.tall / 2], coat = new Part(), kraft: Paint = (p) => blend('#efe6d2', '#d8c9a8', 0.6 * layers(p.y * 0.12, p.z * 0.12, 4)); coat.add(sheet, bx([0.42, -eh, -ew], [0.56, eh, ew], 0.02), {paint: kraft}).add(sheet, bx([-0.56, -eh, -ew], [-0.42, eh, ew], 0.02), {paint: kraft}).add(sheet, bx([-0.5, -eh, -ew], [0.5, -eh + 0.1, ew], 0.02), {paint: kraft}); for (const s of [-1, 1]) coat.add(sheet, bx([-0.5, -eh, s * ew - 0.05], [0.5, eh, s * ew + 0.05], 0.02), {paint: kraft});
@@ -207,7 +228,7 @@ export function createJianzi(text: string = X.words, cutter: Cutter = CASE, full
     const key = `${k},${sought},${much}`; if (key === gilded) return; gilded = key; const tint = pieces.instanceColor!.array; for (let i = 0; i < COUNT; i++) {const up = mask[i] ? clamp(k * 1.5 - i % Y.cols / Y.cols * 0.5, 0, 1) : 0, dim = (1 - 0.5 * (mask[i] ? 0 : k)) * (i === sought ? 1 : 1 - 0.62 * much), warm = i === sought ? much : 0, o = i * 3; tint[o] = lerp(lerp(tones[o] * dim, bronze.r, up), found.r, warm); tint[o + 1] = lerp(lerp(tones[o + 1] * dim, bronze.g, up), found.g, warm); tint[o + 2] = lerp(lerp(tones[o + 2] * dim, bronze.b, up), found.b, warm); faces.colour(i, lerp(lerp(dim, 1.5, up), 1.9, warm), lerp(lerp(dim, 1.06, up), 1.02, warm), lerp(lerp(dim, 0.4, up), 0.22, warm));}
     pieces.instanceColor!.needsUpdate = true; faces.geometry.attributes.color.needsUpdate = true;
   };
-  const join = (g: THREE.Object3D, [x, z]: P, [x1, z1]: P): void => {g.position.x = x; g.position.z = z; g.rotation.y = Math.atan2(-(z1 - z), x1 - x);}, goals = spots.map(([r, c]) => travel(r, c)), feedAt = 0.66, clear = letters.length > 5 ? K.bail.at : 2, higher = clear - 2 + Math.max(0, letters.length - 4) * O.line / 2, seen = {up: 0, far: 1, over: 0, round: 0, face: {from: Math.PI / 2 - 0.1, much: 0}, close: {much: 0, at: [0, 0, 0] as Vec, wide: 1, over: 0, round: 0}}, q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), axis = V(0, 0, 1), m = new THREE.Matrix4(), v3 = V(0, 0, 0);
+  const join = (g: THREE.Object3D, [x, z]: P, [x1, z1]: P): void => {g.position.x = x; g.position.z = z; g.rotation.y = Math.atan2(-(z1 - z), x1 - x);}, goals = spots.map(([r, c]) => travel(r, c)), feedAt = 0.66, clear = long > 5 ? K.bail.at : 2, higher = clear - 2 + Math.max(0, long - 4) * O.line / 2, seen = {up: 0, far: 1, over: 0, round: 0, face: {from: Math.PI / 2 - 0.1, much: 0}, close: {much: 0, at: [0, 0, 0] as Vec, wide: 1, over: 0, round: 0}}, q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), axis = V(0, 0, 1), m = new THREE.Matrix4(), v3 = V(0, 0, 0);
   /** The free sheet: its middle, turned about its own up (heading), leaned back, and spun in its own plane. */
   const pose = (g: {position: THREE.Vector3; quaternion: THREE.Quaternion}, [x, y, z]: Vec, lean2: number, heading: number, spin = 0): void => {g.position.set(x, y, z); g.quaternion.setFromEuler(new THREE.Euler(0, heading, lean2, 'YZX')).multiply(q1.setFromAxisAngle(v3.set(1, 0, 0), spin));}, sheetAt = {position: V(0, 0, 0), quaternion: new THREE.Quaternion()};
   return Object.assign(finish('Jianzi', body, X.box, 3, (_, time, levels = {}) => {
@@ -228,24 +249,26 @@ export function createJianzi(text: string = X.words, cutter: Cutter = CASE, full
     const sleep: Vec = [dx0 + 8 + ew + D.out * open2, dy0 + 2.9, -44 + eh], ready: Vec = [46, 92, 0], rest2 = lean(0, eh + 0.6, 0), at1: Vec = [0, 1, 2].map((k) => lerp(lerp(sleep[k], ready[k], rise), rest2[k], home)) as Vec; at1[1] += Math.sin(home * Math.PI) * 34 + Math.sin(rise * Math.PI) * 10; at1[0] += Math.sin(rise * Math.PI) * 34;
     mail.position.set(...at1); q0.set(0.5, 0.5, 0.5, 0.5); q1.setFromAxisAngle(v3.set(0, 1, 0), Math.PI); mail.quaternion.copy(q0).slerp(q1, rise); q1.setFromAxisAngle(axis, E.lean); mail.quaternion.slerp(q1, home); flap.rotation.z = -Math.PI * 0.94 * smootherstep(posting, 0.5, 0.6) * (1 - shut);
     // The paper goes up a line after each word, and at the end a little more, or, where the first words would stand behind the bar that keeps it flat, until all of them are over that; then it is a letter
-    const fed = done * O.line + (writing ? smootherstep(t, feedAt, 0.8) * O.line : 0) + (typing > 0 ? smootherstep(typing, 0.97, 1) * clear : 0), leave = O.long + 5, top = lerp(O.first + fed, leave, smootherstep(posting, 0, 0.16)), said2 = writing ? done + (t > 0.38 + 0.54 * 0.5 ? 1 : 0) : 0, high = X.apart.paper * smootherstep(apart, 0, 0.8), key = `${top.toFixed(3)},${posting.toFixed(4)},${high.toFixed(2)},${said2}`;
+    // For another column it is rolled back, and the carriage goes on by the width of one
+    const now = stands[done], next = stands[done + 1], step = writing ? smootherstep(t, feedAt, next.col > now.col ? 0.96 : 0.8) : 0, end = typing > 0 ? smootherstep(typing, Math.max(0.97, 1 - 0.3 / n), 1) : 0, shift = first - O.rule * lerp(lerp(now.col, next.col, step), stands[n].col / 2, end);
+    const fed = lerp(lerp(now.row, next.row, step), long, end) * O.line + end * clear, leave = O.long + 5, top = lerp(O.first + fed, leave, smootherstep(posting, 0, 0.16)), said2 = writing ? done + (t > 0.38 + 0.54 * 0.5 ? 1 : 0) : 0, high = X.apart.paper * smootherstep(apart, 0, 0.8), key = `${top.toFixed(3)},${shift.toFixed(3)},${posting.toFixed(4)},${high.toFixed(2)},${said2}`;
     if (top !== rolled) {rolled = top; platen.rotation.z = (top - O.first) / L.r;}
     if (key !== drew) {
-      drew = key; const right = (r: number) => first - r; // The paper's right is the writer's right
+      drew = key; const right = (r: number) => shift - r; // The paper's right is the writer's right
       if (posting < 0.16) spread((v, r) => {const {at: [x, y], look} = onPlaten(top - O.long / 2 + v * O.long); return {at: [x, y + high, right(r)], look: [look[0], look[1], 0]};}, said2);
       else {
         // It flies to the writer, is folded, turned on its end, and goes into the envelope
         const s0 = onPlaten(leave - O.long / 2).at, fly = smootherstep(posting, 0.16, 0.34), low = smootherstep(posting, 0.4, 0.5), over = smootherstep(posting, 0.49, 0.59), turn = smootherstep(posting, 0.6, 0.7), into = smootherstep(posting, 0.7, 0.8), off = smootherstep(posting, 0.86, 1);
-        pose(sheetAt, [lerp(s0[0], 46, fly), lerp(lerp(s0[1], 126, fly), lerp(168, 98, into), turn), lerp(first, 0, fly)], lerp(0.22, 0.1, fly) * (1 - turn), 0, turn * HALF); m.compose(sheetAt.position, sheetAt.quaternion, v3.set(1, 1, 1)); if (posting > 0.7) {m.compose(mail.position, mail.quaternion, v3.set(1, 1, 1)); at.makeTranslation(0, (1 - into) * 70, 0); m.multiply(at); at.makeRotationX(HALF); m.multiply(at); at.makeRotationY(Math.PI); if (off >= 0) m.multiply(at);}
+        pose(sheetAt, [lerp(s0[0], 46, fly), lerp(lerp(s0[1], 126, fly), lerp(168, 98, into), turn), lerp(shift, 0, fly)], lerp(0.22, 0.1, fly) * (1 - turn), 0, turn * HALF); m.compose(sheetAt.position, sheetAt.quaternion, v3.set(1, 1, 1)); if (posting > 0.7) {m.compose(mail.position, mail.quaternion, v3.set(1, 1, 1)); at.makeTranslation(0, (1 - into) * 70, 0); m.multiply(at); at.makeRotationX(HALF); m.multiply(at); at.makeRotationY(Math.PI); if (off >= 0) m.multiply(at);}
         const e = m.elements, flat = (x: number, y: number, z: number, k: number) => e[k] * x + e[4 + k] * y + e[8 + k] * z; spread((v, r) => {const [h, o] = folded(v, over, low), [h1, o1] = folded(v + 0.001, over, low), l = Math.hypot(h1 - h, o1 - o) || 1, nx = (h1 - h) / l, ny = -(o1 - o) / l; const mid = -0.4 * (low + over) * 0.5; return {at: [0, 1, 2].map((k) => flat(o + mid, h, -r, k) + e[12 + k]) as Vec, look: [0, 1, 2].map((k) => flat(nx, ny, 0, k)) as Vec};}, said2);
       }
     }
     // Apart
-    const a = smootherstep(apart, 0, 0.8); cart.position.set(0, X.apart.carriage * a, first); nose.position.y = X.apart.nose * a; desk.position.y = X.apart.chart * a * 0.4; links.position.y = X.apart.linkage * a; lamp.position.set(0, X.apart.lamp * a * 0.3, X.apart.lamp * a);
+    const a = smootherstep(apart, 0, 0.8); cart.position.set(0, X.apart.carriage * a, shift); nose.position.y = X.apart.nose * a; desk.position.y = X.apart.chart * a * 0.4; links.position.y = X.apart.linkage * a; lamp.position.set(0, X.apart.lamp * a * 0.3, X.apart.lamp * a);
     const on2 = smoothstep(lit, 0.44, 0.6); chain.position.y = -Q.chain.pull * Math.sin(Math.PI * clamp(lit, 0, 1)) ** 2; bulb.emissiveIntensity = on2 * 2.6; light.intensity = on2 * 0.14; // Lit where the chain is all the way down
     const near = Math.max(smoothstep(typing, 0, 0.04), 0) * (1 - smoothstep(posting, 0, 0.12)) * (1 - swell) * (1 - a) * (1 - roam); seen.far = 1 - 0.42 * near + 0.3 * a - 0.16 * swell + 0.04 * smoothstep(posting, 0.1, 0.2) * (1 - home); seen.up = 0.016 * near + 0.02 * a - 0.02 * swell + 0.022 * smoothstep(posting, 0.05, 0.2) * (1 - home); const read = smoothstep(levels.sea ?? 0, 0.3, 0.62); seen.over = 0.62 * read; seen.round = 0.7 * read; seen.face.much = smoothstep(levels.sea ?? 0, 0.04, 0.6); seen.far -= 0.1 * read; // Over the tray, to read what stands up in it
     // On the page the eye comes close: over the place where a piece is taken, then up with the arm to the paper, where it stays for the last word
     const paper = smootherstep(t, 0.44, 0.63) * (done < n - 1 ? 1 - smootherstep(t, 0.8, 1) : 1), ended = smootherstep(typing, 1 - 0.16 / n, 1), {close} = seen; close.much = near; EYE.type.at.forEach((v, k) => {close.at[k] = lerp(v, EYE.paper.at[k], paper);}); close.at[1] += higher * 0.976 * 0.001 * ended * paper; close.at[0] -= higher * 0.218 * 0.001 * ended * paper;
-    close.wide = lerp(EYE.type.wide, lerp(EYE.paper.wide, Math.max(EYE.read, (n * O.line + 14) * 0.001), ended), paper); close.over = lerp(EYE.type.over, EYE.paper.over, paper); close.round = lerp(EYE.type.round, EYE.paper.round, paper);
+    close.wide = lerp(EYE.type.wide, lerp(EYE.paper.wide, Math.max(EYE.read, (long * O.line + 14) * 0.001), ended), paper); close.over = lerp(EYE.type.over, EYE.paper.over, paper); close.round = lerp(EYE.type.round, EYE.paper.round, paper);
   }), {view: () => seen, finds});
 }

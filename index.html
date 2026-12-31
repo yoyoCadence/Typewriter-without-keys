@@ -23,7 +23,11 @@
     <link rel="stylesheet" href="/src/page/style.css" />
   </head>
   <body data-state="write">
-    <main id="stage"><p id="wait" data-say="wait">正在把鉛字排進字盤…</p>
+    <main id="stage">
+      <div id="wait">
+        <div id="picking" aria-hidden="true"><i></i><b><u>見</u><s>見</s></b><b><u>字</u><s>字</s></b><b><u>如</u><s>如</s></b><b><u>面</u><s>面</s></b></div>
+        <p id="what" data-say="wait">正在把兩千多顆鉛字排進字盤…</p><div id="share" aria-hidden="true"><i></i></div>
+      </div>
       <header><button type="button" id="home" data-say="name">見字</button><button type="button" id="tongue" data-say="other">English</button></header></main>
     <section id="panel">
       <h1 id="head">打一句話，傳給一個人</h1>
@@ -36,14 +40,16 @@
       <div id="how" class="row" role="group"><button type="button" id="type" aria-pressed="true" data-say="type">撿字打在信紙上</button><button type="button" id="sea" aria-pressed="false" data-say="sea">整盤浮成大字</button></div>
       <p id="say" role="status"></p>
       <button type="button" id="skip" data-say="skip" hidden>直接看結果</button>
-      <div id="after" class="row" hidden><button type="button" id="next" class="main"></button><button type="button" id="seal" hidden></button><button type="button" id="hang"></button><button type="button" id="again" data-say="again">再看一次</button><button type="button" id="other"></button></div>
+      <div id="after" class="row" hidden><a id="post" class="main" target="_blank" rel="noopener" hidden></a><button type="button" id="next"></button><button type="button" id="seal" hidden></button><button type="button" id="again" data-say="again">再看一次</button><button type="button" id="other"></button></div>
       <form id="capsule" novalidate hidden><p data-say="sealWhy"></p><div><input id="email" name="email" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" spellcheck="false" /><button id="sealGo" class="main" data-say="sealGo"></button></div><p class="fine" data-say="sealFine"></p><button type="button" id="notNow" class="link" data-say="notNow"></button></form>
-      <div id="wall" hidden><p id="note" data-say="wallNote"></p><ol id="slips"></ol><button type="button" id="older" data-say="older" hidden></button></div>
+      <div id="wall" hidden><form id="place" hidden><input id="at" type="url" inputmode="url" autocomplete="off" /><button id="placeGo" data-say="placeGo"></button></form><p id="note" data-say="wallNote"></p><ol id="slips"></ol><button type="button" id="older" data-say="older" hidden></button></div>
       <div id="about" hidden><p></p><p></p><p></p><p></p><p><a href="/drawing.svg" target="_blank" rel="noopener" data-say="drawing">看設計圖</a></p></div>
       <button type="button" id="back" class="main" data-say="turn" hidden>換我打一句</button>
-      <nav><button type="button" id="see" class="link" data-say="wall">看看大家打了什麼</button><button type="button" id="tell" class="link" data-say="about">關於這台機器</button><button type="button" id="object" class="link" hidden></button><a id="follow" hidden rel="noopener" target="_blank"></a><a id="star" hidden rel="noopener" target="_blank"></a></nav>
+      <button type="button" id="see"><b data-say="wall">看看大家打了什麼</b><span id="passing" aria-hidden="true" hidden><span></span></span></button>
+      <nav><button type="button" id="tell" class="link" data-say="about">關於這台機器</button><button type="button" id="object" class="link" hidden></button><a id="follow" hidden rel="noopener" target="_blank"></a><a id="star" hidden rel="noopener" target="_blank"></a></nav>
       <noscript>這一頁需要 JavaScript 才能讓打字機動起來。This page needs JavaScript.</noscript>
     </section>
+    <dialog id="sure" aria-labelledby="sureWhy"><p id="sureWhy" data-say="sure"></p><div class="row"><button type="button" id="stay" class="main" data-say="stay"></button><button type="button" id="leap" data-say="leap"></button></div></dialog>
     <script type="module" src="/src/page/main.ts"></script>
   </body>
 </html>

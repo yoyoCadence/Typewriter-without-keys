@@ -1,24 +1,39 @@
 /** What the page and the server have to agree on. */
 export type How = 'type' | 'sea';
 /** How many characters go under each other on the paper, and how many can stand up in the tray. */
-export const MOST = 12, STANDS = 4;
+export const MOST = 24, STANDS = 4;
+/** The marks that can be written between them. */
+export const MARKS = '，。！？、：；～…「」';
+/** The same marks as a keyboard may give them. */
+const AS: Record<string, string> = {',': '，', '.': '。', '!': '！', '?': '？', ':': '：', ';': '；', '~': '～', '〜': '～', '“': '「', '”': '」'};
+export const bare = (words: string): string => [...words].filter((c) => !MARKS.includes(c)).join('');
 
 /** A letter on the wall, as everybody may see it. */
 export interface Hung {id: number; words: string; how: How; /** Milliseconds; 0 for the ones the maker hung there first. */ at: number; /** Whoever wrote it will be sent it again: their address, all but its first letters covered. */ sealed?: string; /** For the owner alone. */ hidden?: boolean; reports?: number}
 /** A line that is sent back to whoever wrote it, in June and in December of that year. Only the owner ever gets to see one. */
 export interface Capsule {id: number; words: string; email: string; year: number; tongue: string; at: number}
-export interface Totals {visitors: number; characters: number}
+export interface Totals {visitors: number; characters: number; /** The owner's post on Threads, under which lines are put: the last part of its address. */ post?: string}
 export interface Wall extends Totals {letters: Hung[]; /** There are older ones. */ more: boolean}
 
-/** What of a text can be written: its letters, characters and figures, or null when there is anything else in it, or too few or too many. Spaces do not count. */
+/** What of a text can be written: its letters, characters, figures and marks, or null when there is anything else in it, nothing but marks, or too few or too many. Spaces do not count. */
 export function sayable(typed: string, least: number, most: number): string | null {
-  const all = [...typed.normalize('NFC').replace(/\s/gu, '')]; return all.length >= least && all.length <= most && all.every((c) => /^[\p{L}\p{N}]$/u.test(c)) ? all.join('') : null;
+  const all = [...typed.normalize('NFC').replace(/\s/gu, '').replace(/\.{2,}|[…⋯]+/g, '…').replace(/[,.!?:;~〜“”]/g, (c) => AS[c])], said = all.filter((c) => !MARKS.includes(c));
+  return all.length >= least && all.length <= most && said.length && said.every((c) => /^[\p{L}\p{N}]$/u.test(c)) ? all.join('') : null;
 }
+/** A line as it stands in an address, and back. It is not a secret, but nobody can read it there before the machine has typed it. */
+export const pack = (words: string): string => btoa(String.fromCharCode(...new TextEncoder().encode(words))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export function unpack(text: string): string | null {
+  try {return new TextDecoder('utf-8', {fatal: true, ignoreBOM: false}).decode(Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));} catch {return null;}
+}
+/** The last part of the address of a post on Threads, or null. */
+export const postIn = (address: string): string | null => /^(?:https:\/\/)?(?:www\.)?threads\.(?:com|net)\/(?:@[\w.]+\/post|t)\/([\w-]{5,40})(?:[/?#]|$)/.exec(address.trim())?.[1] ?? null;
 /** The year that a wish made now is for: in the last days of December already the next one. */
 export const yearFor = (now: Date): number => now.getFullYear() + (now.getMonth() === 11 && now.getDate() >= 20 ? 1 : 0);
 /** An address that a letter can go to, or null. */
 export const address = (typed: string): string | null => {const a = typed.trim(); return a.length <= 200 && /^[a-z0-9][a-z0-9._%+-]*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}$/i.test(a) && !a.includes('..') ? a.toLowerCase() : null;};
 /** What can be written of what was typed, that way. */
 export const writes = (typed: string, how: How): string | null => sayable(typed, 1, how === 'sea' ? STANDS : MOST);
-/** What may hang where everybody sees it: Chinese characters only, so no telephone number, address or link. */
-export const hangs = (words: string): boolean => /^\p{Script=Han}{1,12}$/u.test(words) && !/[零〇一二三四五六七八九]{6,}/u.test(words);
+/** What may hang where everybody sees it: Chinese characters, with marks and a number as short as a year, so no telephone number, address or link. */
+export function hangs(words: string): boolean {
+  const said = bare(words), figures = said.match(/[0-9]+/g) ?? []; return [...words].length <= MOST && /^[\p{Script=Han}0-9]+$/u.test(said) && /\p{Script=Han}/u.test(said) && figures.join('').length <= 4 && !figures.some((f) => /^0./.test(f)) && !/[0-9零〇一二三四五六七八九]{6,}/u.test(said);
+}

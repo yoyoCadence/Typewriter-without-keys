@@ -3,7 +3,7 @@
 This is a finished site, not a starting point. **Deploy it as it is; do not redesign or rebuild it from a template.**
 
 ## What it is
-Typewriter Without Keys (見字): a Chinese typewriter in 3D, picked from a tray of 2,160 pieces of type. A visitor types a line, sends it to one friend as a link, or hangs it on a public wall. Interface in Traditional Chinese and English; what the machine types is always Chinese.
+Typewriter Without Keys (見字): a Chinese typewriter in 3D, picked from a tray of 2,160 pieces of type. A visitor types a line and sends it to a friend as a link; the line also goes on the public wall, without a name, and the page says so next to the field. Interface in Traditional Chinese and English; what the machine types is always Chinese.
 
 ## Build
 ```
@@ -31,12 +31,11 @@ If the host wants another layout, change `vite.config.ts` and nothing else. Keep
 ## After deploying, check
 1. `/api/wall` answers with letters (ten on a new database). `{"why":"closed"}` means that the database is not bound or not all migrations in `drizzle/` have run: the page needs `0002_capsules.sql` too.
 2. The source of `/` has `og:image` with the whole public address of the site. If it says only `/preview.jpg`, or names another host, put the whole address into `index.html` by hand.
-3. Type a line, open the link it gives in a private window, and hang one on the wall and take it off again.
+3. Type a line, open the link it gives in a private window, and see that it hangs on the wall and can be taken off there.
 
 ## Rules to keep
-- A line sent to a friend stands after the `#` of its link and is never sent to the server. Do not log it, store it or move it into the query.
 - Email addresses (table `capsules`) leave the server whole only through `GET /api/capsules` with the owner's key, and nothing on the page speaks of that. Everywhere else they are covered as in `covered()`. Do not log them. The page promises one letter in June, one in December, and that the address is deleted after that; the site does not send them by itself. **Keep the same database at every deployment**, or the promises are lost.
-- Only what somebody hangs on the wall themselves is public. `/api/typed` takes a number, never the text.
+- The owner decided that every line goes on the wall by itself. So the sentence that says this (`goes` in `src/page/tongue.ts`) stays in sight where one types, nothing is kept that says who wrote a line, and whoever wrote it can take it off.
 - The ten opening lines are marked as such (`opening = 1`, time 0) and are not counted. Do not invent visitors or counts.
 - Every text of the interface is in `src/page/tongue.ts`, in both languages.
 - `public/drawing.svg` was drawn before the model. If the model has to change, the drawing changes first.

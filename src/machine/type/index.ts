@@ -7,6 +7,8 @@ export interface Tray {
   /** Characters side by side on a sheet, `across` in each row, each on a field of `cell` by `cell`: how much of each place is covered, the top row first. */
   sheet(characters: readonly string[], cell: number, across: number): Float32Array;
 }
+/** Marks that lie on their side where one writes downwards. */
+const LAID = '～…「」';
 const FAMILY = 'Jianzi Type', EM = 0.92, OTHERS = '"Noto Serif TC","Songti TC","Source Han Serif TC",PMingLiU,"Noto Serif CJK TC","Songti SC",SimSun,serif';
 
 /** Draws with the machine's own typeface; what that does not have, with the serif of the device. */
@@ -15,7 +17,7 @@ function sheet(characters: readonly string[], cell: number, across: number): Flo
   d.font = `700 ${cell * EM}px "${FAMILY}",${OTHERS}`; d.textAlign = 'center'; const m = d.measureText('國'), low = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
   characters.forEach((c, i) => {
     const x = (i % across + 0.5) * cell, y = (Math.floor(i / across) + 0.5) * cell; if (/\p{Script=Han}/u.test(c)) {d.fillText(c, x, y + low); return;}
-    const own = d.measureText(c); d.fillText(c, x, y + (own.actualBoundingBoxAscent - own.actualBoundingBoxDescent) / 2); // A letter or a figure stands in the middle of its piece
+    const own = d.measureText(c); d.save(); d.translate(x, y); if (LAID.includes(c)) d.rotate(Math.PI / 2); d.fillText(c, (own.actualBoundingBoxLeft - own.actualBoundingBoxRight) / 2, (own.actualBoundingBoxAscent - own.actualBoundingBoxDescent) / 2); d.restore(); // A letter, a figure or a mark stands in the middle of its piece
   });
   const {data} = d.getImageData(0, 0, w, h); for (let i = 0; i < out.length; i++) out[i] = data[i * 4 + 3] / 255; return out;
 }
