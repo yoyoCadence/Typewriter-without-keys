@@ -20,13 +20,13 @@ const acts = (count: number): Act[] => [{id: 'type', seconds: count <= 4 ? count
 
 let tongue: Tongue = first(location.href, server.keep.get('tongue'), navigator.languages), S = SAY[tongue], know: typeof import('./meaning') | null = null;
 let stage: Stage | null = null, model: LibraryModel | null = null, letter: Letter = {words: OWN, how: 'type'}, whose: Whose = 'own', hungAs: Hung | null = null, how: How = 'type', state: State = 'write', job = 0, totals: Totals & {number: number | null} = {visitors: 0, characters: 0, number: null}, spoken: () => string = () => '';
-/** The machine is fetched beside the page, which can be read and typed on meanwhile; its type is cut a little at a time. */
-interface Shop {m: typeof import('./machine'); full: Tray | null}
+/** The machine is fetched beside the page, which can be read and typed on meanwhile; its table is set while the typeface is still on its way, and its type is cut a little at a time. */
+interface Shop {m: typeof import('./machine'); full: Tray | null; table: Stage}
 let shop: Promise<Shop> | null = null;
 const nearer = (share: number): void => el('wait').style.setProperty('--share', String(share));
 const fetched = (): Promise<Shop> => shop ??= (async () => {
   let at = 0.08; nearer(at); const more = () => nearer(at += 0.3), coming = import('./machine'), type = fullTray(); coming.then(more, () => undefined); void type.then(more);
-  const m = await coming, full = await type; if (full) await m.layOut(full, (done) => nearer(0.68 + done * 0.22)); else shop = null; nearer(0.94); return {m, full};
+  const m = await coming, table = stage ??= new m.Stage(el('stage')), full = await type; if (full) await m.layOut(full, (done) => nearer(0.68 + done * 0.22)); else shop = null; nearer(0.94); return {m, full, table};
 })().catch((error) => {shop = null; throw error;});
 /** The machine stands there, drawn: the picture that was shown meanwhile goes. */
 const arrived = (): void => {el('wait').hidden = true; el('stage').dataset.up = '';};
@@ -72,13 +72,13 @@ function explain(): void {
 
 /** Puts a clean sheet in the machine and lets it type. */
 async function play(next: Letter, by: Whose, from: Hung | null = null): Promise<void> {
-  const mine = ++job; letter = next; whose = by; hungAs = from; show('wait'); say(() => stage ? S.wait : ''); field.blur();
+  const mine = ++job; letter = next; whose = by; hungAs = from; show('wait'); say(() => el('wait').hidden ? S.wait : ''); field.blur();
   try {
-    const [{m, full}] = await Promise.all([fetched(), new Promise((go) => setTimeout(go, 30))]); if (mine !== job) return;
-    if (!full && [...next.words].length !== STANDS) throw new Error('The small case writes four characters'); stage ??= new m.Stage(el('stage'));
-    model = m.createJianzi(next.words, m.cutterFor(next.words), full); stage.show(model, acts([...next.words].length)); stage.spin = false; stage.asked = {[next.how]: 1, lamp: 1}; await stage.ready(); arrived(); if (mine !== job) return;
+    const [{m, full, table}] = await Promise.all([fetched(), new Promise((go) => setTimeout(go, 30))]); if (mine !== job) return;
+    if (!full && [...next.words].length !== STANDS) throw new Error('The small case writes four characters');
+    model = m.createJianzi(next.words, m.cutterFor(next.words), full); table.show(model, acts([...next.words].length)); table.spin = false; table.asked = {[next.how]: 1, lamp: 1}; await table.ready(); arrived(); if (mine !== job) return;
   } catch (error) {if (mine !== job) return; console.error('The machine did not start', error); lame(); show('done'); return;} // The words can still be read, and answered
-  show('play'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) stage.leap();
+  show('play'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) stage?.leap();
 }
 const lame = (): void => {model = null; const w = el('what'); w.dataset.say = 'failed'; put(w, S.failed); el('wait').dataset.lame = ''; el('wait').hidden = false;};
 
@@ -163,6 +163,6 @@ async function begin(): Promise<void> {
 }
 void speak(tongue).then(begin); window.addEventListener('hashchange', () => {if (location.hash.length > 1) void begin();});
 void server.visit().then((t) => {totals = t; if (state === 'write' && !spoken()) quiet(); dress();}, () => undefined); void pass();
-void fetched().then(async ({m, full}) => {
-  tray = full && new Set(full.characters); if (stage || state === 'wait') return; stage = new m.Stage(el('stage')); stage.show(m.createJianzi(OWN, undefined, full), acts(4)); stage.asked = {lamp: 1}; await stage.ready(); arrived();
+void fetched().then(async ({m, full, table}) => {
+  tray = full && new Set(full.characters); if (model || state === 'wait') return; table.show(m.createJianzi(OWN, undefined, full), acts(4)); table.asked = {lamp: 1}; await table.ready(); arrived();
 }).catch((error) => {if (state === 'wait') return; console.error('The machine did not start', error); lame();});

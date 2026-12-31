@@ -54,9 +54,10 @@ export async function layOut(tray: Tray, tell: (share: number) => void = () => u
 }
 /** Bright strokes that stand out of dark metal, from one row of the picture to before another; `high` begins at the row `start`. The same picture, seen only where there are strokes, is ink on paper. */
 function engrave(high: Float32Array, wide: number, start: number, from: number, to: number, tall: number, {color, normal}: Pictures): void {
-  const [low, top] = ['#4a4f57', '#e4e8ec'].map((c) => {const k = ink(c); return [k.r, k.g, k.b];});
+  const [low, top] = ['#4a4f57', '#e4e8ec'].map((c) => {const k = ink(c); return [k.r, k.g, k.b];}), whole = (...bytes: number[]) => new Uint32Array(Uint8Array.from(bytes).buffer)[0], bare = whole(...low.map((v) => SCREEN[v * 2047 | 0]), 0), flat = whole(128, 128, 255, 255), colors = new Uint32Array(color.buffer), normals = new Uint32Array(normal.buffer);
   for (let j = from; j < to; j++) for (let i = 0; i < wide; i++) {
-    const at = j * wide + i, o = at - start * wide, v = high[o], worn = v ? 0.92 + 0.08 * noise(i * 0.09, j * 0.09, 3) : 1; for (let k = 0; k < 3; k++) color[at * 4 + k] = SCREEN[(low[k] + (top[k] * worn - low[k]) * v) * 2047 | 0]; color[at * 4 + 3] = v * 255;
+    const at = j * wide + i, o = at - start * wide, v = high[o]; if (!v && !(i && high[o - 1]) && !(i + 1 < wide && high[o + 1]) && !(j && high[o - wide]) && !(j + 1 < tall && high[o + wide])) {colors[at] = bare; normals[at] = flat; continue;} // Most of a piece is bare metal: a slow phone waits a second less
+    const worn = v ? 0.92 + 0.08 * noise(i * 0.09, j * 0.09, 3) : 1; for (let k = 0; k < 3; k++) color[at * 4 + k] = SCREEN[(low[k] + (top[k] * worn - low[k]) * v) * 2047 | 0]; color[at * 4 + 3] = v * 255;
     const dx = (high[o - (i ? 1 : 0)] - high[o + (i + 1 < wide ? 1 : 0)]) * 1.6, dy = (high[j ? o - wide : o] - high[j + 1 < tall ? o + wide : o]) * 1.6, l = 127.5 / Math.hypot(dx, dy, 1); normal[at * 4] = 128 + dx * l; normal[at * 4 + 1] = 128 + dy * l; normal[at * 4 + 2] = 127.5 + l; normal[at * 4 + 3] = 255;
   }
 }
