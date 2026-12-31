@@ -45,7 +45,7 @@ button:disabled{opacity:.6;cursor:default}
 nav{display:flex;flex-wrap:wrap;gap:0 18px;justify-content:center;font-size:15px}
 .link,nav a{display:inline-grid;place-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--soft);font-weight:500;text-decoration:underline;text-underline-offset:4px}
 .link:hover{background:none;color:#fff}
-#follow{color:var(--gold);font-weight:700}
+#follow,#star{color:var(--gold);font-weight:700}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* The wall, and what is told of the machine, need more room than the machine does */
 [data-state=wall] #panel,[data-state=about] #panel{height:68%;display:flex;flex-direction:column;align-items:center}
