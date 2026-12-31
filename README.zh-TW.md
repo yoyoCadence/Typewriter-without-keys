@@ -8,6 +8,23 @@
 
 <br>
 
+## 2027，你的第一句話是什麼？
+
+過年第一次動筆，古人叫「開筆」：寫一句吉祥話，定下這一整年。清朝皇帝也寫，寫完就封起來，不給人看。
+
+我們早就不拿筆了。所以，用打字機開 2027 的筆。
+
+<p align="center">
+  <a href="media/new-year-zh.mp4"><img src="media/new-year-zh.webp" alt="短片：打字機在信紙上打出四、三、二、一，整盤鉛字像煙火一樣炸開，落下來排成金色的「新年快樂」" width="320"></a><br>
+  <sub><a href="media/new-year-zh.mp4">▶ 看有聲音的版本（20 秒）</a></sub>
+</p>
+
+打完可以傳給朋友，換他開筆。也可以封起來：六月寄還給你一次，十二月再一次，看看這一年，你有沒有往那句話走。
+
+<h3 align="center"><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh">▶ 開 2027 的筆</a></h3>
+
+<br>
+
 ## 有人打了一句話給你
 
 <p align="center"><b><a href="https://typewriter-without-keys.yoyodesu.chatgpt.site/?lang=zh#w=5b6I6auY6IiI5L2g6bue6ZaL">✉️ 點開，看它一個字、一個字打出來 →</a></b></p>
